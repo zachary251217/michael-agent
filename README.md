@@ -16,7 +16,7 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 
 ## 目前已核實的狀態
 
-- 這個資料夾已是 Codex 中獨立的 `michael agent` 專案，並且是一個尚無提交的 Git 儲存庫。
+- 這個資料夾已是 Codex 中獨立的 `michael agent` 專案。可移植的專案材料已放在私人 GitHub 庫 `zachary251217/michael-agent`；Mac 本機 Git 尚未設定遠端同步。
 - Mac 已安裝 Hermes Agent 穩定版 `v0.21.6+509.gf925b01`；這次沒有重裝。
 - 已建立獨立的 Hermes `michael` profile；既有 `ai-study` profile 未被改動。
 - 已在 `michael` profile 指向此專案資料夾，並寫入 Michael 的角色設定；`AGENTS.md` 保存其目標、階段與工作邊界。
@@ -25,6 +25,10 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 - Gateway 尚未啟動；提醒與跨入口記憶都**尚未驗證可用**。
 - 舊 Acer 筆電已確認為 Windows 11 家用版 26H2、64 位元作業系統、24 GB 記憶體、約 397 GB 可用空間，接電時可設定不自動休眠。Hermes 桌面安裝包的 Windows 11 22H2 版本門檻已滿足；處理器架構尚未確認。
 - Mac 上目前只有三筆 Hermes 測試對話，尚未建立日常記憶或提醒。Windows 搬遷採用重新建立 `michael` profile、複製此專案規則、重新授權 Codex 的方式；避免直接搬入 Mac 路徑、快取及舊登入憑證。
+
+## 在 Acer 取得專案材料
+
+在 Acer 登入同一個 GitHub 帳號，從私人庫 `zachary251217/michael-agent` 下載或複製專案，然後在 Codex 新增本機專案並選取該資料夾。庫內只有專案文件、工作規則與角色設定；Hermes 安裝、工作目錄和 Codex 模型登入仍需在 Windows 上另外完成。
 
 ## 建置順序與驗收
 
