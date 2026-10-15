@@ -1,0 +1,79 @@
+# Michael Agent 交接紀錄
+
+更新日期：2026-10-15（Asia/Taipei）
+
+## 使用者已確認的目標
+
+- 名稱為 Michael Agent，以 Hermes Agent 為核心，逐步發展成日常助理、資料蒐集與金融市場監看助理。
+- 最終在舊 Acer Windows 筆電長時間運行；Mac 與 iPhone 都能使用同一個 Michael。第一個入口選 Hermes 現成網頁；日後再做帶登入功能的專屬網頁。
+- 重要記憶與任務狀態希望能跨網頁、Mac、iPhone 和未來 ChatGPT 入口共用。現階段尚未設計或驗證共用資料層。
+- 金融功能只讀取、整理、監看、比較及提醒，不下單、不轉帳、不取得交易權限。
+- 藍色呼吸燈介面、即時可打斷語音通話與本人聲音複製暫緩。現階段先做文字；語音若需要，先接受便宜的合成聲音。
+- 使用者尚未列出第一批允許接入的軟體、金融標的、監看頻率與提醒條件。
+
+## 已完成與證據範圍
+
+1. **Mac 專案**：此資料夾在 Mac 的 Codex 中是獨立專案。實際檔案為 `README.md`、`AGENTS.md`、`profile/SOUL.md`，以及本交接文件；目前沒有應用程式程式碼。
+2. **Mac Hermes**：本機有獨立的 `michael` profile，與其他 profile 分開。2026-10-15 讀取其非機密設定，看到 `openai-codex` provider、`codex_responses` API mode、預設模型 `gpt-6-sol`，工作目錄指向這個 Mac 專案資料夾。Hermes 執行資料位於 `~/.hermes/profiles/michael/`，不在儲存庫；不要複製其中的 `.env`、授權、資料庫、快取或紀錄。
+3. **Mac 文字測試**：先前在 2026-10-10 完成一次 Hermes 文字問答，Michael 回答了身分與金融不得下單的要求；也從 Hermes 本機網頁傳送測試訊息並收到文字回覆。這是當時的單次測試，不代表目前程序持續運行，或 Windows／手機已可用。
+4. **Acer 規格**：使用者回報 Windows 11 家用版 26H2、64 位元、Intel Core i5-11400H、24 GB RAM、約 397 GB 可用空間，可設定不自動休眠。尚未從 Acer 實機核對、安裝 Hermes 或測試。
+5. **跨電腦檔案**：Mac 專案的 Git 沒有提交與遠端設定。GitHub 帳號中可見私人庫 `zachary251217/michael-agent`，但尚未確認任何專案檔案已上傳；不能當成同步完成。Mac 曾產生一次性 ZIP 作為搬移材料，該 ZIP 被 `.gitignore` 排除，內容不能作為後續進度的唯一來源。
+
+## 2026-10-15 Claude Code 在 Mac 上的進度
+
+使用者決定：先在 Mac 把功能與個性做好、裝齊 skill，最後再部署到 Acer。已確認需求：專業管家型個性；能力包含派工給 Codex／Claude Code、LINE 派發任務、語音對話、台股監看、Google 行事曆與提醒、資料蒐集、郵件與筆記。
+
+已完成並在 Mac 實測：
+
+1. **個性**：`profile/SOUL.md` 改為專業管家型，已同步到 `~/.hermes/profiles/michael/SOUL.md`（舊版備份在 profile 的 `backups/`）。實測回答語氣與來源標示符合。
+2. **工具選擇規則**：`AGENTS.md` 新增「能力與工具選擇」段落。
+3. **台股**：新增本專案自製 skill `skills/finance/tw-stock/`（證交所／櫃買中心官方資料，可用中文名稱查詢、盤中即時、最近收盤），已複製到 profile 的 `skills/finance/tw-stock`。另安裝官方 `stocks` skill（Yahoo，美股／加密貨幣／歷史資料）。實測 Michael 會用證交所資料回答台積電股價。
+4. **語音**：安裝 Hermes 的 `voice`、`messaging`、`edge-tts` 擴充。設定 TTS 為 Edge（`zh-TW-YunJheNeural`，免費）、STT 為本機 faster-whisper `small`、語言 `zh`。Hermes 釘選的 `edge-tts==7.2.7` 被微軟回 403，已在 Hermes venv 內手動升級到 7.3.1 後可用；**`hermes update` 可能把它降回 7.2.7，需要重新檢查**。實測 Michael 產生中文語音，Whisper 轉回文字正確。
+
+### 2026-10-15 後續：訊息入口改用 Telegram
+
+使用者決定訊息入口改用 Telegram，LINE 留待之後再接。筆記選定 Notion。
+
+已完成（Mac）：
+
+- **Telegram 外掛核對**：Hermes 內建 `plugins/platforms/telegram`（未修改 Hermes 原始碼）。預設用輪詢（polling）收訊，**不需要公開 HTTPS 網址**；設定項為 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_ALLOWED_USERS`、`TELEGRAM_HOME_CHANNEL`。
+- **Codex CLI**：以 Hermes 自帶的 npm 安裝 `@openai/codex` 0.162.1 到 `~/.local`；Mac 沒有系統 Node，`~/.local/bin/codex` 改為呼叫 Hermes 自帶 Node 的啟動腳本（Hermes 更新 Node 版本後路徑需調整）。沿用既有 ChatGPT 登入，實測 `codex exec` 可回覆。
+- **Claude Code CLI**：以官方安裝程式安裝 2.1.300 到 `~/.local/bin/claude`；**尚未登入**。
+
+下一步（需使用者操作，完成後才可驗證）：
+
+1. **Telegram**：使用者透過 @BotFather 建立 bot，自行把 token 寫入 profile 的 `.env`（`hermes -p michael gateway setup`），並設定允許名單為自己的 user ID。之後由 Claude Code 啟動 gateway、實機文字測試並記錄模型用量。**Telegram 尚未驗證可用。**
+2. **Claude Code 登入**：使用者執行 `claude auth login`。
+3. **Google**：目前 `NOT_AUTHENTICATED`。需使用者在 Google Cloud 建立 Desktop OAuth client 並下載 JSON，再由 Claude Code 執行 `setup.py --client-secret`、產生授權網址、交換授權碼。Token 存在 profile 內，不進儲存庫。
+4. **Notion**：使用者在 notion.so/my-integrations 建立 integration，自行將 `NOTION_API_KEY` 寫入 profile 的 `.env`，並把要用的頁面分享給該 integration。
+
+尚待使用者操作或決定（較早紀錄）：
+
+- **LINE**（待 LINE 重新接入）：Hermes 內建 LINE 外掛（`plugins/platforms/line`）。需使用者自行建立 LINE 官方帳號與 Messaging API channel，取得 channel access token 與 channel secret，並提供公開 HTTPS webhook（例如 Cloudflare Tunnel）。憑證只存在 profile 的 `.env`，不得寫入本儲存庫。
+- **Google**：`google-workspace` skill 已存在，尚未完成 Google OAuth 授權。
+- **Codex／Claude Code CLI**：Mac 上未安裝 `codex`、`claude` 指令；skill 已存在，需安裝並登入才能派工。
+- **筆記**：Notion 或 Obsidian 待選。
+- 日誌出現 `openai-codex requested but no Codex OAuth token found`（輔助模型，用於對話壓縮），主對話正常；可能需要重新執行 `hermes model` 授權。
+
+## 尚未完成／不可宣稱可用
+
+- Acer 上的 Codex 專案、Hermes 安裝、`michael` profile、模型登入與文字測試。
+- 安全的遠端網頁入口、Mac／iPhone 連到 Acer 的端到端測試、網頁登入保護。
+- 主動提醒、開機自啟、斷線重連、重啟後資料保留。
+- 跨入口共用記憶或任務資料、ChatGPT 入口、金融資料來源與監看流程。
+- 即時語音、本人聲音複製、專屬視覺介面。
+
+## 建議 Claude Code 接續順序與驗收
+
+1. **確認執行位置與檔案來源**：在 Acer 核對專案資料夾包含本文件、`AGENTS.md` 和 `profile/SOUL.md`；確認這不是只登入同一 Codex 帳號卻沒有複製檔案。驗收：Acer Codex 能讀取這些文件。若要讓兩台電腦都編輯，先確定私人 Git 的同步方式，避免把兩份分歧的檔案誤當同一份。
+2. **Windows 本機文字能力**：在 Acer 核對 Hermes 官方安裝來源與目前 Windows 支援方式，安裝後建立獨立 `michael` profile，把工作目錄指向 Acer 專案資料夾並重新授權模型。驗收：Acer 本機可以完成文字問答；不能沿用 Mac 的 OAuth 憑證檔。
+3. **單一運行主機**：以 Acer 作為 Michael 的主要運行處，先確認網頁只在本機可用，再設定經驗證的安全遠端連線。驗收：Mac 和 iPhone 各自連到 Acer 上同一個 Michael；Acer 重啟後重新檢查。避免把 Hermes 本機網頁直接裸露到公網。
+4. **資料與提醒**：先和使用者定義需共用的資料與第一批提醒，再選最小的持久化方案。驗收：跨裝置讀取一致、提醒實際送達、重啟後仍存在。
+5. **擴充能力**：每接一個軟體或資料來源，都先確認帳號、權限、費用與資料外傳範圍；對金融資料記錄來源與取得時間。驗收每個能力後才寫入「已可用」。
+
+## 重要邊界與待確認事項
+
+- 使用者希望「全方位管家」，但這是長期目標；尚未接入的能力不可模擬成已執行。
+- Mac 與 Acer 各自運行一份 Hermes 不會自動共享記憶。Codex 同帳號也不會自動把本機專案資料夾同步到另一台電腦。
+- 要先問清楚 Claude Code 將在 Mac 還是 Acer 上執行；若在 Acer，須先完成檔案搬移或私有庫同步。
+- 本交接文件沒有任何憑證。實際認證一律在目標主機上重新完成。

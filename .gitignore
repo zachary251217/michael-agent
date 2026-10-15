@@ -1,0 +1,9 @@
+# Local transfer packages and Hermes runtime data
+*.zip
+*.tar.gz
+.env
+auth.json
+sessions/
+logs/
+memories/
+state.db*

@@ -1,0 +1,4 @@
+source: https://github.com/hotcoffeeshake/tong-jincheng-skill
+commit: c9caaa9a6576f581c29d016c60bbe935908e20d5
+installed: 2026-10-15
+note: promo images and README omitted
