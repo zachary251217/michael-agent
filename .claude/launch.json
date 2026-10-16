@@ -3,8 +3,7 @@
   "configurations": [
     {
       "name": "michael-web",
-      "runtimeExecutable": "/Users/apple/.hermes/installs/2588f3ce640801c3/environments/fa3a52b611bc4184ac07b3a9b6ab63bf/venv/bin/python",
-      "runtimeArgs": ["web/server.py"],
+      "url": "http://127.0.0.1:8700",
       "port": 8700
     }
   ]

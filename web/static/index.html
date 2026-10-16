@@ -315,6 +315,14 @@ table.quotes { width: 100%; border-collapse: collapse; font-size: 14px; font-var
 <div class="toast" id="toast"></div>
 
 <script>
+// 直接用「檔案」開啟 index.html 時，頁面連不到伺服器；改顯示正確開法
+if (location.protocol === "file:") {
+  document.body.innerHTML = `<div style="max-width:520px;margin:18vh auto;padding:0 16px;line-height:1.8;text-align:center">
+    <h2 style="font-weight:600;letter-spacing:.08em">請透過伺服器開啟 Michael</h2>
+    <p style="color:#8a9bbf">這個頁面需要本機伺服器才能對話。請先在專案資料夾執行 <code>./web/start.sh</code>，再打開：</p>
+    <p><a href="http://127.0.0.1:8700" style="color:#8fb5ff;font-size:20px">http://127.0.0.1:8700</a></p></div>`;
+  throw new Error("opened via file://");
+}
 const $ = s => document.querySelector(s);
 const ICONS = {
   chat: '<path d="M4 5h16v11H8l-4 4z"/>',

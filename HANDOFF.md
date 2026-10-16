@@ -56,7 +56,8 @@
 - **`.env` 整理**：備份在 profile 的 `backups/env.2026-10-16.bak`；移除誤寫的 `QQ_*` 四行（含 `QQ_ALLOW_ALL_USERS`）。`SIGNAL_*` 設定原本就在，但本機沒有 signal-cli，gateway 每 30 秒記一次連線失敗，無其他影響，待使用者決定是否移除。
 - **Claude Code CLI**：使用者已登入（Pro），`claude -p` 實測可回覆。
 - **Notion**：金鑰有效（integration 名稱 michael agent），但尚未分享任何頁面。
-- **Google**：client secret 已存入 profile（`google_client_secret.json`），已產生授權網址；**token 尚未交換**（`NOT_AUTHENTICATED`），需使用者貼回授權後的 `localhost:1` 網址。
+- **Google**：2026-10-16 完成 OAuth（Gmail 讀取／寄送／修改、日曆、Drive、Docs、Sheets、聯絡人唯讀），token 在 profile 的 `google_token.json`（權限 600，不進儲存庫）。唯讀實測：日曆查詢成功（未來 7 天 0 筆）、Gmail 未讀搜尋成功。寄信與新增／刪除行程尚未測試，且依 skill 規則須先經使用者確認。網頁的行事曆／郵件面板仍是假按鈕，尚未接上。
+- **Telegram 允許名單**：已設 `TELEGRAM_ALLOWED_USERS` 與 `TELEGRAM_HOME_CHANNEL` 為使用者本人 ID，gateway 重啟後 `telegram connected (profile: michael)`。2026-10-16 13:42 實機測試：使用者傳「tsmc現在股價」，Michael 用 terminal 執行台股查詢後回覆（23.6 秒、3 次模型呼叫、輸入 62,367／輸出 554 tokens，其中約 66% 命中快取）。gateway 記錄 `response ready`，無傳送錯誤；是否確實送達以使用者確認為準。
 - **網頁 MVP**（`web/`，只在本機 127.0.0.1:8700，無登入）：`./web/start.sh` 啟動，需先執行 `hermes gateway run`。中央人像（`web/static/michael.jpg`，使用者提供並確認有權使用）有呼吸與依語音音量發光；選單環繞人像。已實測：文字對話（串流）、Edge TTS 語音回覆、Whisper 轉文字 API、台股自選股、新聞蒐集與驗證（4 個來源交叉比對、標示驗證狀態）。行事曆、提醒、郵件與台股到價提醒為「即將推出」假按鈕。瀏覽器麥克風錄音尚未由使用者實測。
 - **tw-stock 修正**：Python 3.13+ 的嚴格憑證檢查會拒絕證交所憑證，已只關閉 `VERIFY_X509_STRICT`（仍驗證憑證鏈與主機名）；盤中成交價欄位空白時改報最佳買賣價，不當作成交價。
 
