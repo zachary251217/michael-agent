@@ -8,6 +8,7 @@
 """
 import json
 import os
+import ssl
 import sys
 import tempfile
 import time
@@ -27,9 +28,17 @@ def now_str():
     return datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _ssl_context():
+    # Python 3.13+ 預設啟用 VERIFY_X509_STRICT，證交所憑證缺 Subject Key Identifier 會被拒絕。
+    # 仍完整驗證憑證鏈與主機名稱，只取消嚴格模式這一項。
+    ctx = ssl.create_default_context()
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+    return ctx
+
+
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=20, context=_ssl_context()) as resp:
         return json.loads(resp.read().decode("utf-8-sig"))
 
 
@@ -112,7 +121,10 @@ def quote(tokens):
     url = MIS_URL + "?" + urllib.parse.urlencode({"ex_ch": "|".join(channels), "json": "1", "delay": "0"})
     out = []
     for m in fetch_json(url).get("msgArray", []):
+        # z 只有在該次快照剛好撮合時才有值；平時以 pz（最近一筆成交價）補上，且需當日已有成交量
         last = num(m.get("z"))
+        if last is None and num(m.get("v")):
+            last = num(m.get("pz"))
         prev = num(m.get("y"))
         if last is None:  # 盤前或該筆無成交時，以最佳買價參考
             bid = (m.get("b") or "").split("_")[0]
@@ -126,12 +138,13 @@ def quote(tokens):
             "last_trade": last, "reference_price_if_no_trade": None if last else ref,
             "prev_close": prev, "open": num(m.get("o")), "high": num(m.get("h")), "low": num(m.get("l")),
             "change": change, "change_pct": round(change / prev * 100, 2) if change is not None and prev else None,
+            "best_bid": num((m.get("b") or "").split("_")[0]), "best_ask": num((m.get("a") or "").split("_")[0]),
             "volume_lots": m.get("v"), "limit_up": num(m.get("u")), "limit_down": num(m.get("w")),
             "quote_time": "%s %s" % (m.get("d"), m.get("t")),
         })
     return {"results": out, "source": "證交所基本市況報導 mis.twse.com.tw（盤中約 5 秒延遲）",
             "fetched_at": now_str(),
-            "note": "last_trade 為空代表尚未成交（盤前／暫停），此時 reference_price_if_no_trade 為最佳買價，僅供參考"}
+            "note": "last_trade 為空代表這次快照沒有成交價（盤前、暫停或資料源空白），請改報最佳買賣價 best_bid／best_ask，不可當作成交價"}
 
 
 def daily(tokens):

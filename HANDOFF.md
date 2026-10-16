@@ -47,6 +47,21 @@
 3. **Google**：目前 `NOT_AUTHENTICATED`。需使用者在 Google Cloud 建立 Desktop OAuth client 並下載 JSON，再由 Claude Code 執行 `setup.py --client-secret`、產生授權網址、交換授權碼。Token 存在 profile 內，不進儲存庫。
 4. **Notion**：使用者在 notion.so/my-integrations 建立 integration，自行將 `NOTION_API_KEY` 寫入 profile 的 `.env`，並把要用的頁面分享給該 integration。
 
+### 2026-10-16：網頁 MVP、Telegram 與 API 連線
+
+已完成並在 Mac 實測：
+
+- **Hermes gateway**：Hermes 改為「一台主機一個 gateway」，由預設 profile 的 `hermes gateway run` 服務所有 profile（含 michael）。本機 API 監聽設在預設 profile 的 `~/.hermes/.env`（`API_SERVER_HOST=127.0.0.1`、埠 8642）；michael 透過 `/p/michael/v1/...`，用 michael `.env` 內自己的 `API_SERVER_KEY` 驗證。實測一次簡單對話約 17.6k tokens。
+- **Telegram**：bot 為 `@michael_butler_bot`，token 經 `getMe` 驗證有效，gateway 已以 polling 連上。`TELEGRAM_ALLOWED_USERS` 目前為空（使用者 ID 被誤貼覆蓋），**尚未完成實機文字測試**。
+- **`.env` 整理**：備份在 profile 的 `backups/env.2026-10-16.bak`；移除誤寫的 `QQ_*` 四行（含 `QQ_ALLOW_ALL_USERS`）。`SIGNAL_*` 設定原本就在，但本機沒有 signal-cli，gateway 每 30 秒記一次連線失敗，無其他影響，待使用者決定是否移除。
+- **Claude Code CLI**：使用者已登入（Pro），`claude -p` 實測可回覆。
+- **Notion**：金鑰有效（integration 名稱 michael agent），但尚未分享任何頁面。
+- **Google**：client secret 已存入 profile（`google_client_secret.json`），已產生授權網址；**token 尚未交換**（`NOT_AUTHENTICATED`），需使用者貼回授權後的 `localhost:1` 網址。
+- **網頁 MVP**（`web/`，只在本機 127.0.0.1:8700，無登入）：`./web/start.sh` 啟動，需先執行 `hermes gateway run`。中央人像（`web/static/michael.jpg`，使用者提供並確認有權使用）有呼吸與依語音音量發光；選單環繞人像。已實測：文字對話（串流）、Edge TTS 語音回覆、Whisper 轉文字 API、台股自選股、新聞蒐集與驗證（4 個來源交叉比對、標示驗證狀態）。行事曆、提醒、郵件與台股到價提醒為「即將推出」假按鈕。瀏覽器麥克風錄音尚未由使用者實測。
+- **tw-stock 修正**：Python 3.13+ 的嚴格憑證檢查會拒絕證交所憑證，已只關閉 `VERIFY_X509_STRICT`（仍驗證憑證鏈與主機名）；盤中成交價欄位空白時改報最佳買賣價，不當作成交價。
+
+注意：新聞研究一次約 4 次以上模型呼叫、每次約 88k tokens 輸入，花費明顯高於一般對話。
+
 尚待使用者操作或決定（較早紀錄）：
 
 - **LINE**（待 LINE 重新接入）：Hermes 內建 LINE 外掛（`plugins/platforms/line`）。需使用者自行建立 LINE 官方帳號與 Messaging API channel，取得 channel access token 與 channel secret，並提供公開 HTTPS webhook（例如 Cloudflare Tunnel）。憑證只存在 profile 的 `.env`，不得寫入本儲存庫。

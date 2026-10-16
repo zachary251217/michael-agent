@@ -7,3 +7,10 @@ sessions/
 logs/
 memories/
 state.db*
+
+# Google OAuth client secrets and tokens
+client_secret*.json
+google_token.json
+web/data/
+__pycache__/
+*.pyc
