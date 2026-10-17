@@ -151,8 +151,17 @@ async def watchlist_put(request):
     return web.json_response(codes)
 
 
+@web.middleware
+async def no_cache(request, handler):
+    # 本機開發：每次都向伺服器確認，避免瀏覽器沿用舊版頁面
+    resp = await handler(request)
+    if not request.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def make_app():
-    app = web.Application(client_max_size=25 * 1024 * 1024)
+    app = web.Application(client_max_size=25 * 1024 * 1024, middlewares=[no_cache])
     app.add_routes([
         web.get("/", index),
         web.get("/api/health", health),
