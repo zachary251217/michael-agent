@@ -5,12 +5,6 @@
       "name": "michael-web",
       "url": "http://127.0.0.1:8700",
       "port": 8700
-    },
-    {
-      "name": "mobile-preview",
-      "runtimeExecutable": "/usr/bin/env",
-      "runtimeArgs": ["MICHAEL_WEB_PORT=8701", "sh", "/private/tmp/claude-501/-Users-apple-michael-agent/118597bf-cf17-444f-881c-02910858bc4e/scratchpad/mobile-preview/web/start.sh"],
-      "port": 8701
     }
   ]
 }

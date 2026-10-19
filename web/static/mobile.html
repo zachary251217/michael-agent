@@ -73,6 +73,27 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
 #shade { position: absolute; inset: 0; z-index: 15; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .35s; }
 :root.panel-open #shade { opacity: 1; pointer-events: auto; }
 .toast { top: calc(14px + env(safe-area-inset-top)); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+/* iPhone：光紋（模糊＋混合）不會被圓角裁切而露出方形，手機版直接把它裁成圓形 */
+.orb::after { clip-path: circle(38.5% at 50% 50%); }
+/* 行情只放在台股功能裡，首頁不顯示 */
+.chips { display: none; }
+/* 功能按鈕：點開後六個功能從四周散出 */
+.fan { position: relative; height: 250px; margin: 4px 0; display: grid; place-items: center; }
+.fan-main { position: relative; z-index: 3; width: 74px; height: 74px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink);
+            background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            font: 500 13px var(--sans); letter-spacing: .2em; padding-left: .2em; box-shadow: 0 0 24px color-mix(in srgb, var(--acc) 35%, transparent); transition: transform .3s, border-color .3s; }
+.fan.open .fan-main { border-color: var(--acc); transform: scale(.9); }
+.fan-item { position: absolute; left: 50%; top: 50%; z-index: 2; width: 64px; margin: -34px 0 0 -32px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+            background: none; border: 0; padding: 0; opacity: 0; pointer-events: none; transform: scale(.3);
+            transition: transform .45s cubic-bezier(.2, .9, .3, 1.25), opacity .3s; transition-delay: calc(var(--i) * 35ms); }
+.fan.open .fan-item { opacity: 1; pointer-events: auto; transform: rotate(var(--a)) translate(98px) rotate(calc(-1 * var(--a))); }
+.fan-item .ball { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 500 16px var(--disp); color: var(--bg);
+                  background: radial-gradient(circle at 36% 30%, #fff 0%, var(--core) 16%, var(--acc) 62%, var(--acc2) 100%);
+                  box-shadow: 0 0 18px color-mix(in srgb, var(--acc) 60%, transparent); }
+.fan-item .nm2 { font: 500 11px var(--mono); letter-spacing: .12em; color: var(--ink); white-space: nowrap; }
+/* 按住大光球說話（取代底部的按住說話按鈕） */
+.orb { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; transition: scale .2s; }
+.orb.rec { scale: 1.08; box-shadow: 0 0 70px 16px color-mix(in srgb, var(--acc) 70%, transparent); }
 </style>
 </head>
 <body data-layout="mobile">
@@ -92,17 +113,22 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
       <div class="orbwrap">
         <div class="glow"></div><div class="arc"></div><div class="arc b"></div>
         <div class="ripple"></div><div class="ripple r2"></div>
-        <div class="orb"></div>
+        <div class="orb" id="btnMic" data-mode="hold" role="button" aria-label="按住光球說話"></div>
       </div>
       <div class="lbl" id="state">● 待命中</div>
-      <div class="caption" id="caption">您好，我是 Michael。可以打字，或按住右下角說話。</div>
+      <div class="caption" id="caption">您好，我是 Michael。可以打字，或按住光球說話。</div>
     </div>
 
     <div class="chips" id="chips"><div class="chip glass">行情<b>載入中</b>—</div></div>
 
-    <div class="card glass">
-      <h3>最近對話 <button type="button" data-open="chat">全部 ›</button></h3>
-      <div id="recent"></div>
+    <div class="fan" id="fan">
+      <button type="button" class="fan-main" id="fanMain" aria-expanded="false">功能</button>
+      <button type="button" class="fan-item" data-go="chat" style="--a:-90deg;--i:0"><span class="ball">≡</span><span class="nm2">對話</span></button>
+      <button type="button" class="fan-item" data-go="news" style="--a:-30deg;--i:1"><span class="ball">◈</span><span class="nm2">新聞</span></button>
+      <button type="button" class="fan-item" data-go="stocks" style="--a:30deg;--i:2"><span class="ball">▲</span><span class="nm2">台股</span></button>
+      <button type="button" class="fan-item" data-go="calendar" style="--a:90deg;--i:3"><span class="ball">▦</span><span class="nm2">行事曆</span></button>
+      <button type="button" class="fan-item" data-go="reminders" style="--a:150deg;--i:4"><span class="ball">◷</span><span class="nm2">提醒</span></button>
+      <button type="button" class="fan-item" data-go="mail" style="--a:210deg;--i:5"><span class="ball">✉</span><span class="nm2">郵件</span></button>
     </div>
 
     <div class="foot"><a href="/" onclick="try{localStorage.setItem('michael.view','&quot;desktop&quot;')}catch(_){}">切換桌機版</a></div>
@@ -111,12 +137,11 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
   <div class="dock">
     <form id="composer" autocomplete="off">
       <div class="inbox glass">
-        <input id="input" placeholder="輸入，或按住右邊說話" enterkeyhint="send">
+        <input id="input" placeholder="輸入訊息，或按住光球說話" enterkeyhint="send">
         <button type="submit" class="iconbtn primary" title="送出"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
-      <button type="button" class="mic" id="btnMic" data-mode="hold" aria-label="按住說話">按住<br>說話</button>
     </form>
-    <div class="hint2 lbl">點光球周圍的小行星開啟功能</div>
+    <div class="hint2 lbl">按住光球說話・點「功能」開啟各項功能</div>
   </div>
 
   <div id="shade"></div>
@@ -203,5 +228,18 @@ new MutationObserver(() => document.querySelectorAll("#chips .chip:not(.glass)")
 </script>
 <script src="/static/orbits.js"></script>
 <script src="/static/app.js"></script>
+<script>
+// 功能按鈕：點開後六個功能從四周散出（只在手機版）
+(() => {
+  const fan = document.getElementById("fan"), main = document.getElementById("fanMain");
+  const toggle = open => { fan.classList.toggle("open", open); main.setAttribute("aria-expanded", open); main.textContent = open ? "收合" : "功能"; };
+  main.addEventListener("click", e => { e.stopPropagation(); toggle(!fan.classList.contains("open")); });
+  fan.querySelectorAll(".fan-item").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); toggle(false);
+    if (b.dataset.go === "news") location.href = "/news"; else openPanel(b.dataset.go);
+  }));
+  document.addEventListener("click", e => { if (fan.classList.contains("open") && !fan.contains(e.target)) toggle(false); });
+})();
+</script>
 </body>
 </html>

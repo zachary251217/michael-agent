@@ -124,6 +124,8 @@ let busy = false;
 async function ask(text, opts = {}) {
   text = text.trim(); if (!text || busy) return;
   busy = true; stopAudio(); resetSpeech();
+  // 手機：Michael 一開始回覆就先切到播放模式，開口前不用再等 iPhone 切換
+  if (IS_MOBILE && voiceOn && navigator.audioSession && !(rec && rec.state === "recording")) navigator.audioSession.type = "playback";
   const shown = opts.display || text;
   chatHistory.push({ role: "user", content: shown });
   addMsg("user", shown); bump("chat"); addLog("對話", "送出：" + shown);
@@ -187,7 +189,7 @@ const syncVoiceBtn = () => { btnVoice.classList.toggle("off", !voiceOn); btnVoic
 syncVoiceBtn();
 btnVoice.onclick = () => { voiceOn = !voiceOn; store.set("voice", voiceOn); syncVoiceBtn(); if (!voiceOn) stopAudio(); else setState(root.dataset.state || "idle"); toast("語音回覆" + (voiceOn ? "已開啟" : "已關閉")); };
 
-let audioCtx, analyser, curAudio, raf, player;
+let audioCtx, analyser, curAudio, raf, player, players = [];   // players：手機用兩個播放器輪流，前一段在播時下一段先載入
 const speechText = t => t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[#*_`>|]/g, "").replace(/\n{2,}/g, "\n").trim().slice(0, 600);
 // iPhone Safari 只允許在使用者剛點過畫面時開始播放聲音，回覆要等十幾秒才生成完，會被擋下。
 // 所以在第一次點畫面時建立並「解鎖」播放器（共用同一個 Audio 元素），之後播語音就不會被擋；
@@ -207,6 +209,7 @@ const rlog = (ev, extra = {}) => { if (IS_MOBILE) fetch("/api/clientlog", { meth
 function unlockAudio() {
   try {
     if (!player) { player = new Audio(); player.playsInline = true; player.preload = "auto"; }
+    if (!USE_WEBAUDIO && !players.length) { const p2 = new Audio(); p2.playsInline = true; p2.preload = "auto"; players = [player, p2]; }
     if (USE_WEBAUDIO) {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
@@ -218,16 +221,18 @@ function unlockAudio() {
     }
     if (!unlockAudio.done && !curAudio) {
       unlockAudio.done = true;
-      player.src = silentWav();
-      player.play().then(() => { player.pause(); rlog("unlock-ok"); }).catch(e => { unlockAudio.done = false; rlog("unlock-fail", { err: e.name + " " + e.message }); });
+      const wav = silentWav(), bless = players.length ? players : [player];   // 每個播放器都要在點擊當下播過一次才會被放行
+      Promise.all(bless.map(p => { p.src = wav; return p.play().then(() => p.pause()); }))
+        .then(() => rlog("unlock-ok", { n: bless.length }))
+        .catch(e => { unlockAudio.done = false; rlog("unlock-fail", { err: e.name + " " + e.message }); });
     }
   } catch (_) { /* 不支援時照舊，桌機不受影響 */ }
 }
 ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 // 邊生成邊念：回覆寫到一個完整句子就先送去合成，下一句在前一句播放時已經開始合成，減少等待
-let speechCancelled = false, speakChain = null, spokenUpTo = 0, spokenChars = 0;
+let speechCancelled = false, speakChain = null, spokenUpTo = 0, spokenChars = 0, speechSeq = 0, speechItems = [], playingIdx = -1;
 const SPEECH_LIMIT = 600;   // 長回覆只念前面約 600 字，其餘看畫面
-function resetSpeech() { speechCancelled = false; speakChain = null; spokenUpTo = 0; spokenChars = 0; }
+function resetSpeech() { speechCancelled = false; speakChain = null; spokenUpTo = 0; spokenChars = 0; speechSeq = 0; speechItems = []; playingIdx = -1; }
 function startLevel() {
   cancelAnimationFrame(raf);
   if (!analyser) {   // 手機：沒有音量資料，用起伏的模擬值讓光球脈動
@@ -254,12 +259,17 @@ async function ttsUrl(text) {
   const blob = await r.blob(); rlog("tts-ok", { bytes: blob.size, type: blob.type });
   return URL.createObjectURL(blob);
 }
-function playUrl(url) {
+// 手機：把下一段先載入到另一個播放器（那個播放器上一段已經播完，可以安全換內容）
+function preloadSpeech(item) {
+  if (!item || !item.url || item.preloaded || !players.length) return;
+  item.el.src = item.url; item.el.load(); item.preloaded = true;
+}
+function playUrl(url, el = player, preloaded = false) {
   return new Promise((resolve, reject) => {
     unlockAudio();
     if (navigator.audioSession && !(rec && rec.state === "recording")) navigator.audioSession.type = "playback";
     if (audioCtx && audioCtx.state !== "running") audioCtx.resume().catch(() => {});
-    const a = player; a.src = url; curAudio = a;
+    const a = el; if (!preloaded) a.src = url; curAudio = a;
     a.onended = () => { rlog("ended", { ct: a.currentTime }); URL.revokeObjectURL(url); resolve(); };
     a.onerror = () => { rlog("audio-error", { code: a.error && a.error.code }); reject(new Error("音訊無法播放")); };
     a.onplaying = () => rlog("playing", { vol: a.volume, muted: a.muted });
@@ -272,11 +282,19 @@ function enqueueSpeech(raw) {
   const text = speechText(raw).replace(/\s+/g, " ").trim();
   if (!text || spokenChars >= SPEECH_LIMIT) return;
   spokenChars += text.length;
-  const urlP = ttsUrl(text); urlP.catch(() => {});
+  const idx = speechSeq++, item = { el: players.length ? players[idx % 2] : player, url: null, preloaded: false };
+  speechItems[idx] = item;
+  const urlP = ttsUrl(text).then(u => { item.url = u; if (idx === playingIdx + 1) preloadSpeech(item); return u; });
+  urlP.catch(() => {});
   speakChain = (speakChain || Promise.resolve()).then(async () => {
     if (speechCancelled) return;
+    playingIdx = idx;
     setState("speaking");
-    try { await playUrl(await urlP); } catch (e) {
+    try {
+      const u = await urlP;
+      preloadSpeech(speechItems[idx + 1]);
+      await playUrl(u, item.el, item.preloaded);
+    } catch (e) {
       addLog("語音", "播放失敗：" + e.message);
       if (IS_MOBILE && !enqueueSpeech.warned) { enqueueSpeech.warned = true; toast("語音播放失敗：" + (e.name || "") + " " + e.message); }
     }
