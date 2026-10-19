@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Michael 的 Notion 唯讀捷徑：列出分享給 integration 的頁面、把頁面讀成純文字大綱。
+用法：./scripts/notion search [關鍵字]        列出可讀的頁面與資料庫
+      ./scripts/notion read <頁面標題或 ID>    讀出頁面內容（含子區塊、待辦勾選狀態）
+金鑰從 Hermes michael profile 的 .env 讀取（NOTION_API_KEY），不會輸出。只讀，不修改任何內容。
+"""
+import json
+import os
+import sys
+import urllib.request
+
+ENV = os.path.expanduser("~/.hermes/profiles/michael/.env")
+API = "https://api.notion.com/v1/"
+
+
+def key():
+    for line in open(ENV, encoding="utf-8"):
+        if line.startswith("NOTION_API_KEY="):
+            return line.split("=", 1)[1].strip()
+    sys.exit("michael profile 的 .env 沒有 NOTION_API_KEY")
+
+
+def call(path, body=None):
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None,
+                                 method="POST" if body is not None else "GET",
+                                 headers={"Authorization": "Bearer " + key(), "Notion-Version": "2022-06-28",
+                                          "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
+def title_of(obj):
+    if obj["object"] == "database":
+        return "".join(t["plain_text"] for t in obj.get("title", [])) or "(無標題)"
+    for p in obj.get("properties", {}).values():
+        if p.get("type") == "title":
+            return "".join(t["plain_text"] for t in p.get("title", [])) or "(無標題)"
+    return "(無標題)"
+
+
+def search(query=""):
+    res = call("search", {"query": query, "page_size": 50}).get("results", [])
+    return [{"type": o["object"], "title": title_of(o), "id": o["id"], "edited": o.get("last_edited_time")} for o in res]
+
+
+def text_of(block):
+    data = block.get(block["type"], {})
+    txt = "".join(t["plain_text"] for t in data.get("rich_text", []))
+    t = block["type"]
+    if t == "to_do":
+        return ("[x] " if data.get("checked") else "[ ] ") + txt
+    if t.startswith("heading_"):
+        return "#" * int(t[-1]) + " " + txt
+    if t in ("bulleted_list_item", "numbered_list_item", "toggle"):
+        return "- " + txt
+    if t == "child_page":
+        return "（子頁面）" + data.get("title", "")
+    return txt
+
+
+def read(target, depth=0, out=None):
+    out = [] if out is None else out
+    cursor = None
+    while True:
+        page = call("blocks/%s/children?page_size=100%s" % (target, "&start_cursor=" + cursor if cursor else ""))
+        for b in page.get("results", []):
+            line = text_of(b)
+            if line:
+                out.append("  " * depth + line)
+            if b.get("has_children") and b["type"] != "child_page" and depth < 5:
+                read(b["id"], depth + 1, out)
+        if not page.get("has_more"):
+            return out
+        cursor = page["next_cursor"]
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] not in ("search", "read"):
+        print(__doc__)
+        return 2
+    try:
+        if argv[1] == "search":
+            print(json.dumps(search(" ".join(argv[2:])), ensure_ascii=False, indent=2))
+            return 0
+        target = " ".join(argv[2:]).strip()
+        if len(target.replace("-", "")) == 32 and all(c in "0123456789abcdef-" for c in target.lower()):
+            page_id, title = target, target
+        else:
+            pages = search("")
+            hit = next((p for p in pages if p["title"] == target), None) \
+                or next((p for p in pages if target.lower() in p["title"].lower()), None)
+            if not hit:
+                print(json.dumps({"error": "找不到標題含「%s」的頁面" % target,
+                                  "readable_pages": [p["title"] for p in pages],
+                                  "hint": "頁面要在 Notion 右上角「⋯ → Connect to」分享給 integration 才讀得到"},
+                                 ensure_ascii=False, indent=2))
+                return 1
+            page_id, title = hit["id"], hit["title"]
+        print("# " + title)
+        print("\n".join(read(page_id)) or "（頁面沒有內容）")
+        return 0
+    except Exception as e:  # 網路、權限或頁面不存在：回報原因，不猜內容
+        print(json.dumps({"error": "%s: %s" % (type(e).__name__, e),
+                          "hint": "頁面要在 Notion 右上角「⋯ → Connect to」分享給 integration 才讀得到"}, ensure_ascii=False))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

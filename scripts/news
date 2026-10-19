@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Michael 的新聞頭條（RSS，不花模型額度）。
+用法：./scripts/news headlines [--cat top|world|finance|all] [--limit 30] [--images]   即時頭條（新到舊、去除重複；--images 附新聞照片）
+      ./scripts/news track [--since 24h] [--limit 6]                       追蹤主題的新消息（台股與自選股、半導體與 AI、美股與總經）
+來源：頭條用中央社（政治、兩岸、國際、財經）、BBC 中文、經濟日報；主題追蹤用 Google 新聞關鍵字搜尋。每個來源快取 5 分鐘。
+"""
+import email.utils
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.join(ROOT, "web", "data", "news-cache")
+WATCHLIST = os.path.join(ROOT, "web", "data", "watchlist.json")
+DEFAULT_WATCHLIST = ["2330", "2454", "2317", "0050"]
+TAIPEI = timezone(timedelta(hours=8))
+GN = "hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
+
+# Google 新聞的焦點／國際／商業分類混了不少娛樂與聳動標題，頭條改用通訊社與專業媒體；Google 新聞用在主題追蹤（關鍵字搜尋）
+FEEDS = {
+    "top": [("中央社", "https://feeds.feedburner.com/rsscna/politics"),
+            ("中央社", "https://feeds.feedburner.com/rsscna/mainland")],
+    "world": [("中央社", "https://feeds.feedburner.com/rsscna/intworld"),
+              ("BBC 中文", "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml")],
+    "finance": [("經濟日報", "https://money.udn.com/rssfeed/news/1001/5591?ch=money"),
+                ("中央社", "https://feeds.feedburner.com/rsscna/finance")],
+}
+MEDIA = "{http://search.yahoo.com/mrss/}"
+CAT_LABEL = {"top": "重大", "world": "國際", "finance": "財經"}
+TOPICS = [
+    ("台股與自選股", "台股 OR 加權指數"),
+    ("半導體與 AI", "半導體 OR AI晶片 OR 輝達 OR 先進製程"),
+    ("美股與總經", "聯準會 OR 美股 OR 降息 OR 通膨 OR 美元指數"),
+]
+
+
+def fetch(url):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, hashlib.md5(url.encode()).hexdigest() + ".xml")
+    try:
+        if time.time() - os.path.getmtime(path) < 300:
+            with open(path, "rb") as f:
+                return f.read()
+    except OSError:
+        pass
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) MichaelAgent/1.0"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        data = r.read()
+    with open(path, "wb") as f:
+        f.write(data)
+    return data
+
+
+def parse(source, url, cat):
+    """RSS -> [{title, source, link, time, cat}]；Google 新聞的標題結尾「 - 媒體」拆成來源。"""
+    try:
+        root = ET.fromstring(fetch(url))
+    except Exception as e:  # 單一來源失敗不影響其他來源
+        return [{"error": "%s：%s" % (source, type(e).__name__)}]
+    items = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src = (it.findtext("source") or "").strip() or source
+        if source == "Google 新聞" and " - " in title:
+            title, src = title.rsplit(" - ", 1)
+        try:
+            when = email.utils.parsedate_to_datetime(it.findtext("pubDate")).astimezone(TAIPEI)
+        except Exception:
+            when = None
+        thumb = it.find(MEDIA + "thumbnail")
+        image = thumb.get("url", "").replace("/ace/ws/240/", "/ace/ws/800/") if thumb is not None else ""
+        summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", it.findtext("description") or "")).strip()
+        if source == "Google 新聞":   # Google 新聞的 description 只是重複標題與連結
+            summary = ""
+        if title:
+            items.append({"title": title, "source": src, "link": (it.findtext("link") or "").strip(),
+                          "time": when.isoformat(timespec="minutes") if when else "", "cat": CAT_LABEL.get(cat, cat),
+                          "summary": summary[:140], "image": image})
+    return items
+
+
+OG = re.compile(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', re.I)
+GENERIC_IMAGES = ("pic_fb.jpg", "moneyudn.jpg", "udn_logo", "default", "logo")
+
+
+def og_image(link):
+    """文章頁的 og:image（中央社、經濟日報有照片的文章才有；沒有照片時是網站標誌，視為沒有圖）。"""
+    req = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0 (Macintosh) MichaelAgent/1.0", "Range": "bytes=0-120000"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            html = r.read(120000).decode("utf-8", "replace")
+    except Exception:
+        return ""
+    m = OG.search(html)
+    url = m.group(1) if m else ""
+    return "" if not url.startswith("https://") or any(g in url.lower() for g in GENERIC_IMAGES) else url
+
+
+def add_images(items):
+    """補上沒有縮圖的頭條圖片；結果永久快取在 og.json（同一篇文章只抓一次）。"""
+    path = os.path.join(CACHE, "og.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        cache = {}
+    todo = [i["link"] for i in items if not i.get("image") and i["link"].startswith("https://")
+            and "news.google.com" not in i["link"] and i["link"] not in cache]
+    if todo:
+        with ThreadPoolExecutor(8) as ex:
+            cache.update(zip(todo, ex.map(og_image, todo)))
+        if len(cache) > 2000:
+            cache = dict(list(cache.items())[-1500:])
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False)
+    for i in items:
+        i["image"] = i.get("image") or cache.get(i["link"], "")
+    return items
+
+
+def norm(title):
+    return re.sub(r"[\s\W_]+", "", title)[:24]
+
+
+def merge(lists, limit, since=None):
+    seen, out, errors = set(), [], []
+    for it in sorted((i for l in lists for i in l if "error" not in i), key=lambda i: i["time"], reverse=True):
+        key = norm(it["title"])
+        if key in seen or (since and it["time"] and it["time"] < since):
+            continue
+        seen.add(key)
+        out.append(it)
+    errors = [i["error"] for l in lists for i in l if "error" in i]
+    return out[:limit], errors
+
+
+def watch_names():
+    try:
+        with open(WATCHLIST, encoding="utf-8") as f:
+            codes = json.load(f)
+    except (OSError, ValueError):
+        codes = DEFAULT_WATCHLIST
+    spec = importlib.util.spec_from_file_location("tw_stock", os.path.join(ROOT, "skills", "finance", "tw-stock", "scripts", "tw_stock.py"))
+    tw = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tw)
+    try:
+        names = {r["code"]: r["name"] for r in tw.load_list()}
+    except Exception:
+        names = {}
+    # ETF（例如 0050）新聞多半談大盤，用不到個別名稱
+    return [names.get(c, c) for c in codes if not c.startswith("00")]
+
+
+def search_url(q, since_hours):
+    return "https://news.google.com/rss/search?q=%s&%s" % (urllib.parse.quote("%s when:%dh" % (q, since_hours)), GN)
+
+
+def headlines(cat="all", limit=30, images=False):
+    now = datetime.now(TAIPEI)
+    jobs = [(s, u, c) for c, feeds in FEEDS.items() if cat in ("all", c) for s, u in feeds]
+    with ThreadPoolExecutor(8) as ex:
+        lists = list(ex.map(lambda j: parse(*j), jobs))
+    items, errors = merge(lists, limit)
+    if images:
+        add_images(items)
+    return {"items": items, "errors": errors, "fetched_at": now.strftime("%Y-%m-%d %H:%M"),
+            "source": "中央社、BBC 中文、經濟日報（RSS）"}
+
+
+def track(hours=24, limit=6):
+    now = datetime.now(TAIPEI)
+    since = (now - timedelta(hours=hours)).isoformat(timespec="minutes")
+    topics = list(TOPICS)
+    names = watch_names()
+    if names:
+        topics[0] = (topics[0][0], topics[0][1] + " OR " + " OR ".join(names))
+    with ThreadPoolExecutor(4) as ex:
+        lists = list(ex.map(lambda t: parse("Google 新聞", search_url(t[1], hours), t[0]), topics))
+    out, seen = [], set()
+    for (label, query), l in zip(topics, lists):
+        items, errors = merge([l], limit * 3, since)
+        items = [i for i in items if norm(i["title"]) not in seen][:limit]
+        seen.update(norm(i["title"]) for i in items)
+        out.append({"topic": label, "query": query, "items": items, "errors": errors})
+    return {"topics": out, "since": since, "fetched_at": now.strftime("%Y-%m-%d %H:%M"), "source": "Google 新聞關鍵字搜尋（RSS）"}
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] not in ("headlines", "track"):
+        print(__doc__)
+        return 2
+    opts = dict(zip(argv[2::2], argv[3::2]))
+    if argv[1] == "headlines":
+        data = headlines(opts.get("--cat", "all"), int(opts.get("--limit", "30")), "--images" in argv)
+    else:
+        data = track(int(opts.get("--since", "24h").rstrip("h")), int(opts.get("--limit", "6")))
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

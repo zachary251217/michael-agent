@@ -1,0 +1,157 @@
+/* Michael 網頁共用樣式：主題色、光球、行星、面板。桌機版與手機版都載入這支。 */
+
+/* ===== 主題：待命藍色；思考／說話琥珀金，顏色平滑過渡 ===== */
+@property --acc { syntax: "<color>"; inherits: true; initial-value: #6aa8ff; }
+@property --acc2 { syntax: "<color>"; inherits: true; initial-value: #2f6bff; }
+@property --core { syntax: "<color>"; inherits: true; initial-value: #eaf2ff; }
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #050a16; }
+@property --bg2 { syntax: "<color>"; inherits: true; initial-value: #0a1530; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #e8eefc; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #8a9bbf; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: rgba(120,160,255,.2); }
+@property --card { syntax: "<color>"; inherits: true; initial-value: rgba(10,21,48,.62); }
+@property --level { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --h { syntax: "<number>"; inherits: false; initial-value: 1; }
+:root { --acc: #6aa8ff; --acc2: #2f6bff; --core: #eaf2ff; --bg: #050a16; --bg2: #0a1530; --ink: #e8eefc; --muted: #8a9bbf; --line: rgba(120,160,255,.2); --card: rgba(10,21,48,.62);
+        transition: --acc 1.2s, --acc2 1.2s, --core 1.2s, --bg 1.2s, --bg2 1.2s, --ink 1.2s, --muted 1.2s, --line 1.2s, --card 1.2s; }
+:root[data-state="thinking"], :root[data-state="speaking"] { --acc: #ffb547; --acc2: #ff7a1a; --core: #fff6e3; --bg: #0b0806; --bg2: #1a1009; --ink: #f5ead8; --muted: #a8957c; --line: rgba(255,181,71,.2); --card: rgba(26,16,9,.66); }
+:root { --up: #ff5a5f; --down: #2ecc71; --ok: #3ddc84; --danger: #ff6b6b;   /* 台股慣例：紅漲綠跌 */
+        --mono: "JetBrains Mono", ui-monospace, monospace; --disp: "Orbitron", "JetBrains Mono", monospace; --sans: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        --m0: var(--acc); --m1: #c792ff; --m2: var(--acc); --m3: #5bc0ff; --m4: #6ee7a8; --m5: var(--acc); --m6: #6ee7a8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+.lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.up { color: var(--up); } .down { color: var(--down); }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #7a8499; margin: 0 5px 1px 0; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.off { background: var(--danger); }
+.glass { background: color-mix(in srgb, var(--card) 55%, transparent); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+/* ===== 主光球 ===== */
+.orbwrap { position: relative; aspect-ratio: 1; display: grid; place-items: center; container-type: size; }
+.glow { position: absolute; inset: -45%; border-radius: 50%; pointer-events: none; opacity: calc(.75 + var(--level) * .6); animation: breathe 5s ease-in-out infinite;
+        background: radial-gradient(circle at calc(50% - 7% * var(--shx)) 43%, color-mix(in srgb, var(--acc) 55%, transparent) 0%, color-mix(in srgb, var(--acc2) 22%, transparent) 35%, transparent 65%); }
+.arc { position: absolute; inset: 6%; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--acc); border-right-color: color-mix(in srgb, var(--acc) 40%, transparent); animation: spin 9s linear infinite; }
+.arc.b { inset: 0; border-width: 1px; border-top-color: transparent; border-left-color: color-mix(in srgb, var(--acc) 50%, transparent); animation-duration: 16s; animation-direction: reverse; }
+[data-state="thinking"] .arc { animation-duration: 2.2s; }
+[data-state="thinking"] .arc.b { animation-duration: 4s; }
+.ticks { position: absolute; inset: -4%; border-radius: 50%; background: repeating-conic-gradient(var(--line) 0 1deg, transparent 1deg 6deg);
+         -webkit-mask: radial-gradient(circle, transparent 69%, #000 70%, #000 72%, transparent 73%); mask: radial-gradient(circle, transparent 69%, #000 70%, #000 72%, transparent 73%); }
+
+/* 光影：假光源固定在左上方，從外部斜打在球上 */
+@property --lx { syntax: "<percentage>"; inherits: true; initial-value: 36%; }
+@property --ly { syntax: "<percentage>"; inherits: true; initial-value: 18%; }
+:root { --lx0: 36%; --ly0: 18%; --lx: 36%; --ly: 18%; --shx: 1; }
+.orb { position: relative; z-index: 3; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  /* 受光點高光；球體由受光點往背光面逐漸變深 */
+  background:
+    radial-gradient(circle at var(--lx) var(--ly), rgba(255,255,255,.95) 0%, rgba(255,255,255,.6) 5%, rgba(255,255,255,0) 17%),
+    radial-gradient(circle at var(--lx) var(--ly), var(--core) 0%, color-mix(in srgb, var(--acc) 40%, var(--core)) 24%, var(--acc) 50%, var(--acc2) 80%, color-mix(in srgb, var(--acc2) 70%, var(--bg)) 100%);
+  box-shadow: 0 0 60px 10px color-mix(in srgb, var(--acc) 62%, transparent), 0 0 160px 42px color-mix(in srgb, var(--acc2) 32%, transparent);
+  scale: calc(1 + var(--level) * .09);
+  animation: breathe 5s ease-in-out infinite; }
+/* 受光側細亮邊、背光側內陰影 */
+.orb::before { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: inset calc(var(--shx) * 5px) 6px 10px rgba(255,255,255,.45), inset calc(var(--shx) * -20px) -24px 44px color-mix(in srgb, var(--bg) 42%, transparent); }
+/* 表面緩慢流動的光紋 */
+.orb::after { content: ""; position: absolute; inset: -15%; border-radius: 50%; pointer-events: none; mix-blend-mode: overlay; filter: blur(6px);
+  background:
+    radial-gradient(ellipse 34% 22% at 66% 64%, rgba(255,255,255,.4), transparent 70%),
+    radial-gradient(ellipse 26% 16% at 30% 70%, rgba(255,255,255,.3), transparent 70%),
+    conic-gradient(from 20deg at 46% 44%, transparent, rgba(255,255,255,.5) 10%, transparent 24%, rgba(255,255,255,.35) 42%, transparent 56%, rgba(255,255,255,.45) 72%, transparent 88%);
+  animation: spin 22s linear infinite; }
+/* 說話：依音量脹縮、光暈變亮，並向外送出漣漪 */
+[data-state="speaking"] .orb { box-shadow: 0 0 calc(60px + var(--level) * 90px) calc(10px + var(--level) * 20px) color-mix(in srgb, var(--acc) 75%, transparent), 0 0 200px 50px color-mix(in srgb, var(--acc2) 40%, transparent); }
+.ripple { position: absolute; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--acc); opacity: 0; pointer-events: none; }
+[data-state="speaking"] .ripple { animation: ripple 1.8s ease-out infinite; }
+[data-state="speaking"] .ripple.r2 { animation-delay: .9s; }
+@keyframes ripple { from { scale: 1; opacity: .7; } to { scale: 1.9; opacity: 0; } }
+@keyframes breathe { 50% { transform: scale(1.03); filter: brightness(1.08); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== 行星（功能按鈕）：軌道線分前後兩層，行星在後半圈時被主光球遮住 ===== */
+.orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.orbits.back { z-index: 0; } .orbits.front { z-index: 4; }
+.orbits path { fill: none; stroke: var(--line); stroke-width: 1; }
+.orbits.front path { stroke: color-mix(in srgb, var(--acc) 38%, transparent); }
+.planet { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 1; }
+.planet.front { z-index: 5; }
+.planet:has(button:hover) { z-index: 6; }
+.planet button { position: absolute; left: 0; top: 0; translate: -50% calc(var(--pl) / -2); background: none; border: 0; padding: 0; color: var(--ink);
+                 display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: var(--o, 1); -webkit-tap-highlight-color: transparent; }
+.planet button:focus-visible { outline: none; }
+.pball { position: relative; width: var(--pl); height: var(--pl); border-radius: 50%; display: grid; place-items: center; font: 500 var(--gl) var(--disp); color: var(--bg);
+  background: radial-gradient(circle at var(--lx0) var(--ly0), #fff 0%, var(--core) 12%, color-mix(in srgb, var(--acc) 55%, var(--core)) 30%, var(--acc) 56%, var(--acc2) 80%, color-mix(in srgb, var(--acc2) 35%, var(--bg)) 100%);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--acc) 60%, transparent);
+  scale: calc(var(--s, 1) * var(--h)); transition: --h .32s cubic-bezier(.34,1.56,.64,1), box-shadow .3s; }
+.pball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: inset calc(var(--shx) * -3px) -4px 7px color-mix(in srgb, var(--bg) 60%, transparent), inset calc(var(--shx) * 1px) 1px 2px rgba(255,255,255,.5); }
+.plabel { font: 500 var(--lf) var(--mono); letter-spacing: .14em; white-space: nowrap; transition: color .25s, translate .32s; }
+.psoon { font: var(--sf) var(--mono); color: var(--muted); white-space: nowrap; margin-top: -2px; transition: translate .32s; }
+.planet button:hover .pball, .planet button:focus-visible .pball, .planet button.hot .pball { --h: 1.9; box-shadow: 0 0 22px 7px color-mix(in srgb, var(--acc) 80%, transparent); }
+.planet button:hover .plabel, .planet button:focus-visible .plabel, .planet button.hot .plabel { color: var(--acc); translate: 0 calc(var(--pl) * .5); }
+.planet button:hover .psoon, .planet button.hot .psoon { translate: 0 calc(var(--pl) * .5); }
+.planet.soon .pball { filter: saturate(.35) brightness(.75); }
+
+/* ===== 輸入與圖示按鈕 ===== */
+.iconbtn { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--acc); display: grid; place-items: center; transition: background .2s, border-color .2s, box-shadow .2s; }
+.iconbtn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn:hover { border-color: var(--acc); box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 35%, transparent); }
+.iconbtn.primary { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.iconbtn.off { opacity: .45; }
+.iconbtn.rec, .mic.rec { background: var(--danger) !important; border-color: var(--danger); color: #fff; animation: recpulse 1.2s ease-in-out infinite; }
+@keyframes recpulse { 50% { box-shadow: 0 0 0 10px rgba(255,107,107,.25); } }
+
+/* ===== 功能面板（桌機為右側抽屜、手機為底部面板，位置在各頁設定） ===== */
+.panel { position: fixed; z-index: 20; display: flex; flex-direction: column;
+         background: linear-gradient(180deg, color-mix(in srgb, var(--bg2) 92%, transparent), color-mix(in srgb, var(--bg) 96%, transparent));
+         border: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 20px 60px rgba(0,0,0,.45); transition: transform .35s ease; }
+.panel header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.panel header h2 { margin: 0; font: 500 15px var(--disp); letter-spacing: .2em; }
+.panel .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.close { background: none; border: 0; font-size: 22px; color: var(--muted); width: 36px; height: 36px; border-radius: 50%; }
+.close:hover { background: rgba(255,255,255,.06); color: var(--ink); }
+.view { display: none; } .view.show { display: block; }
+.chips2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.chip2 { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 50%, transparent); border-radius: 18px; padding: 6px 13px; font-size: 13px; transition: border-color .2s; }
+.chip2:hover { border-color: var(--acc); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.field { flex: 1; min-width: 0; background: color-mix(in srgb, var(--card) 60%, transparent); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); padding: 10px 14px; font-size: 15px; outline: 0; }
+.field:focus { border-color: var(--acc); }
+.btn { border: 1px solid var(--acc); background: var(--acc); color: var(--bg); border-radius: 18px; padding: 9px 16px; font-size: 14px; white-space: nowrap; transition: box-shadow .2s; }
+.btn:hover { box-shadow: 0 0 16px color-mix(in srgb, var(--acc) 40%, transparent); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--acc); }
+.btn.fake { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.btn.fake::after { content: " · 即將推出"; font-size: 11px; }
+.btn.fake:hover { box-shadow: none; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--ink); margin-left: 6px; }
+.card2 { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 40%, transparent); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+.card2 .t { font-size: 15px; } .card2 .s { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.placeholder { opacity: .55; }
+.msg { margin: 0 0 14px; line-height: 1.65; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+.msg .who { font: 10.5px var(--mono); color: var(--muted); margin-bottom: 3px; letter-spacing: .14em; }
+.msg .bubble { background: color-mix(in srgb, var(--card) 40%, transparent); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+.msg.user .bubble { background: color-mix(in srgb, var(--acc) 14%, transparent); border-color: color-mix(in srgb, var(--acc) 35%, transparent); }
+.msg .bubble a, .msg2 a { color: var(--acc); }
+table.quotes { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.quotes th { text-align: left; color: var(--muted); font-weight: 400; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.quotes th.num, .quotes td.num { text-align: right; }
+.quotes td { padding: 9px 4px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.quotes td:first-child { white-space: nowrap; }
+.quotes .rm { background: none; border: 0; color: var(--muted); font-size: 16px; }
+.meta { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+.sugg button { display: block; width: 100%; text-align: left; background: color-mix(in srgb, var(--card) 60%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 4px; font-size: 14px; }
+
+.toast { position: fixed; left: 50%; top: 20px; translate: -50% -80px; z-index: 30; padding: 10px 18px; border-radius: 20px; font-size: 14px;
+         background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--acc); backdrop-filter: blur(10px); transition: translate .3s; }
+.toast.show { translate: -50% 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .orb::after, .glow, .arc { animation: none; }
+  :root { transition: none; }
+}

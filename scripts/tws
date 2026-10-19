@@ -1,0 +1,4 @@
+#!/bin/sh
+# Michael 的台股查詢捷徑（tw-stock skill，證交所／櫃買中心官方資料）。
+# 例：./scripts/tws quote 2330 聯發科　./scripts/tws daily 0050　./scripts/tws search 台積電
+exec python3 "$(dirname "$0")/../skills/finance/tw-stock/scripts/tw_stock.py" "$@"

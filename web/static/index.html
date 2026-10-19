@@ -1,282 +1,203 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" data-state="idle">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Michael</title>
+<meta name="theme-color" content="#050a16">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Michael">
+<script>
+// 手機開啟時自動導向手機版；在手機版選過「桌機版」則不再導向
+try {
+  const pref = localStorage.getItem("michael.view");
+  if (location.protocol !== "file:" && pref !== '"desktop"' && (matchMedia("(max-width: 640px)").matches || /iPhone|Android.+Mobile/i.test(navigator.userAgent))) location.replace("/m");
+} catch (_) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/michael.css">
 <style>
-:root {
-  --bg: #050a16;
-  --bg2: #0a1530;
-  --ink: #e8eefc;
-  --muted: #8a9bbf;
-  --line: rgba(120, 160, 255, .18);
-  --blue: #4c8dff;
-  --blue-soft: rgba(76, 141, 255, .35);
-  --card: rgba(14, 26, 54, .78);
-  --danger: #ff6b6b;
-  --up: #ff5a5f;   /* 台股慣例：紅漲 */
-  --down: #2ecc71; /* 綠跌 */
-  --level: 0;      /* 說話音量 0..1，由 JS 更新 */
-  --R: clamp(150px, 26vmin, 255px);
-  --face: clamp(170px, 30vmin, 290px);
-  --panel: 440px;  /* 側邊面板寬度 */
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body {
-  background: radial-gradient(ellipse at 50% 42%, #10224a 0%, var(--bg2) 35%, var(--bg) 75%);
-  color: var(--ink);
-  font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+body { overflow: hidden; background: radial-gradient(ellipse 60% 70% at 50% 45%, color-mix(in srgb, var(--acc2) 28%, var(--bg2)) 0%, var(--bg2) 38%, var(--bg) 80%); }
+.hud { height: 100vh; display: grid; grid-template-columns: 300px 1fr 300px; grid-template-rows: 72px minmax(0, 1fr) 70px; gap: 14px; padding: 16px 20px; transition: grid-template-columns .35s ease, padding .35s ease; }
+.card { position: relative; border-radius: 20px; padding: 14px 18px; }
+.card h3 { margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; font: 500 11px var(--mono); letter-spacing: .18em; color: var(--acc); }
+.card h3 small { color: var(--muted); font-weight: 400; letter-spacing: .1em; }
+.col { display: flex; flex-direction: column; gap: 14px; min-height: 0; transition: opacity .3s; }
 
-/* ---------- 中央舞台 ---------- */
-.stage { position: fixed; inset: 0 0 112px 0; display: grid; place-items: center; transition: right .35s ease; }
-.orbit {
-  position: relative; width: min(calc(var(--R) * 2 + 120px), 100vw); height: calc(var(--R) * 2 + 120px);
-  transition: scale .35s ease;
-}
-/* 選單所在的軌道線：一條細虛線慢慢轉，一條淡光圈 */
-.orbit::before, .orbit::after {
-  content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
-  width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1);
-}
-.orbit::before { border: 1px dashed var(--line); animation: spin 140s linear infinite; }
-.orbit::after { box-shadow: inset 0 0 60px rgba(76,141,255,.06); border: 1px solid rgba(120,160,255,.06); scale: 1.12; }
-.face-wrap {
-  position: absolute; left: 50%; top: 50%; width: var(--face); height: var(--face);
-  transform: translate(-50%, -50%) scale(calc(1 + var(--level) * .035));
-  animation: breathe 6s ease-in-out infinite;
-}
-@keyframes breathe { 0%,100% { scale: 1; } 50% { scale: 1.025; } }
-.halo {
-  position: absolute; inset: -18%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(76,141,255,calc(.28 + var(--level) * .5)) 0%, rgba(76,141,255,0) 68%);
-  animation: halo 6s ease-in-out infinite; pointer-events: none;
-}
-@keyframes halo { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
-.ring {
-  position: absolute; inset: -7px; border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(76,141,255,0), var(--blue), rgba(76,141,255,0) 40%, var(--blue) 70%, rgba(76,141,255,0));
-  opacity: 0; transition: opacity .4s;
-}
-body.thinking .ring { opacity: .9; animation: spin 2.4s linear infinite; }
-body.speaking .ring { opacity: calc(.35 + var(--level)); }
-@keyframes spin { to { transform: rotate(360deg); } }
-.face {
-  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
-  border: 2px solid rgba(140, 180, 255, .55);
-  box-shadow: 0 0 calc(30px + var(--level) * 70px) rgba(76,141,255,calc(.45 + var(--level) * .5));
-  background: #0b1630;
-}
-.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+/* 頂列 */
+.brand { align-self: center; }
+.brand .name { font: 700 24px var(--disp); letter-spacing: .32em; }
+.brand .sub { margin-top: 4px; }
+.brand a { color: var(--muted); text-decoration: none; margin-left: 10px; border-bottom: 1px dotted var(--muted); }
+.ticker { align-self: center; overflow: hidden; font: 12px var(--mono); color: var(--muted); white-space: nowrap;
+          -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker .track { display: inline-flex; gap: 22px; padding-right: 22px; animation: marquee 40s linear infinite; }
+.ticker:hover .track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker .track { animation: none; } }
+.ticker b { color: var(--ink); font-weight: 500; margin-left: 6px; }
+.clock { text-align: right; align-self: center; white-space: nowrap; transition: opacity .3s; }
+.clock .t { font: 700 30px var(--disp); letter-spacing: .08em; text-shadow: 0 0 18px color-mix(in srgb, var(--acc) 50%, transparent); }
 
-/* 環繞選單 */
-.node {
-  --a: 0deg;
-  position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px;
-  transform: rotate(var(--a)) translate(var(--R)) rotate(calc(-1 * var(--a)));
-}
-.node button {
-  width: 100%; height: 100%; border-radius: 50%;
-  background: var(--card); border: 1px solid var(--line);
-  display: grid; place-content: center; gap: 4px; text-align: center;
-  backdrop-filter: blur(8px);
-  animation: float 5s ease-in-out infinite; animation-delay: var(--d, 0s);
-  transition: border-color .25s, box-shadow .25s, background .25s;
-}
-.node button:hover, .node button.active {
-  border-color: var(--blue); box-shadow: 0 0 24px var(--blue-soft); background: rgba(24, 46, 96, .9);
-}
-.node svg { width: 24px; height: 24px; margin: 0 auto; stroke: #a9c4ff; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.node span { font-size: 13px; letter-spacing: .05em; }
-.node .soon {
-  position: absolute; top: -4px; right: -8px; font-size: 10px; font-style: normal; letter-spacing: .04em;
-  background: var(--bg2); color: #b9c8ea; border: 1px solid var(--line); border-radius: 8px; padding: 1px 6px;
-}
-@keyframes float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.03); } }
+/* 左欄 */
+.gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.g { --p: 50; width: 52px; height: 52px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center; font: 500 11px var(--mono);
+     background: radial-gradient(closest-side, var(--bg2) 78%, transparent 80% 100%), conic-gradient(var(--acc) calc(var(--p) * 1%), color-mix(in srgb, var(--acc) 15%, transparent) 0); }
+.gauges .lbl { font-size: 9.5px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log { flex: 1; min-height: 0; overflow: hidden; }
+#syslog, #queue { font: 11.5px/1.75 var(--mono); }
+#syslog div, #queue div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: in .5s ease both; }
+#syslog .ts, #queue .ts { color: var(--muted); margin-right: 6px; }
+.tag { font-weight: 500; margin-right: 6px; color: var(--muted); }
+.t-對話 { color: var(--acc); } .t-工具 { color: #c792ff; } .t-新聞 { color: #c792ff; } .t-台股 { color: var(--acc); } .t-語音 { color: #5bc0ff; } .t-HERMES { color: #6ee7a8; } .t-路由 { color: #f0b86e; }
+@keyframes in { from { opacity: 0; transform: translateX(-6px); } }
 
-.status {
-  position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%);
-  width: min(720px, calc(100vw - 32px)); text-align: center;
-  transition: left .35s ease, width .35s ease;
-}
-.status .state { font-size: 13px; color: var(--muted); letter-spacing: .12em; }
-.status .caption {
-  margin-top: 6px; font-size: 16px; line-height: 1.55; color: #dbe6ff; text-shadow: 0 1px 12px var(--bg);
-  max-height: 3.2em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-}
-.brand { position: fixed; top: 18px; left: 22px; font-size: 15px; letter-spacing: .3em; color: #9fb6e6; }
-.brand b { color: var(--ink); font-weight: 600; }
-.conn { position: fixed; top: 18px; right: 22px; font-size: 12px; color: var(--muted); display: flex; gap: 14px; transition: right .35s ease; }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: #556; vertical-align: 1px; }
-.dot.ok { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
-.dot.off { background: #7a8499; }
+/* 中央 */
+.center { display: grid; place-items: center; min-height: 0; min-width: 0; }
+.stack { display: flex; flex-direction: column; align-items: center; }
+.orbwrap { width: min(40vh, 26vw); --pl: 22px; --gl: 9px; --lf: 11px; --sf: 9.5px; transition: width .35s ease; }
+.orb { width: 62%; } .ripple { width: 62%; }
+.title { margin-top: 30px; text-align: center; }
+.title .nm { font: 500 15px var(--disp); letter-spacing: .9em; padding-left: .9em; }
+.title .lbl { margin-top: 6px; }
+.big { margin-top: 12px; font: 700 40px var(--disp); letter-spacing: .04em; text-align: center; text-shadow: 0 0 24px color-mix(in srgb, var(--acc) 45%, transparent); }
+.big small { display: block; font: 12px var(--mono); letter-spacing: .14em; color: var(--muted); text-shadow: none; margin-bottom: 4px; }
+#bigChg { text-align: center; font: 13px var(--mono); margin-top: 2px; min-height: 18px; }
+.stats { margin-top: 12px; display: flex; gap: 26px; justify-content: center; text-align: center; }
+.stats b { display: block; font: 500 18px var(--disp); }
+.stats .na b { color: var(--muted); }
+.caption { margin-top: 14px; max-width: 620px; min-height: 3.2em; text-align: center; font-size: 15px; line-height: 1.6; text-shadow: 0 1px 10px var(--bg);
+           overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
-/* ---------- 輸入列 ---------- */
-.composer {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  width: min(720px, calc(100vw - 32px)); display: flex; gap: 10px; align-items: center;
-  background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: 8px 8px 8px 20px;
-  backdrop-filter: blur(10px);
-  transition: left .35s ease, width .35s ease, border-color .25s, box-shadow .25s;
-}
-.composer:focus-within { border-color: var(--blue); box-shadow: 0 0 28px var(--blue-soft); }
-.composer input:focus-visible { outline: none; }
-.composer input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--ink); font-size: 16px; }
-.composer input::placeholder { color: #6f80a6; }
-.iconbtn { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: rgba(30, 50, 100, .5); display: grid; place-items: center; }
-.iconbtn svg { width: 20px; height: 20px; stroke: #c5d6ff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.iconbtn.primary { background: var(--blue); border-color: var(--blue); }
-.iconbtn.primary svg { stroke: #fff; }
-.iconbtn.rec { background: var(--danger); border-color: var(--danger); animation: recpulse 1.2s ease-in-out infinite; }
-.iconbtn { transition: background .2s, border-color .2s, box-shadow .2s; }
-.iconbtn:hover { border-color: var(--blue); box-shadow: 0 0 16px var(--blue-soft); }
-.iconbtn.off { opacity: .45; }
-@keyframes recpulse { 50% { box-shadow: 0 0 0 8px rgba(255,107,107,.25); } }
+/* 右欄 */
+.closed { font: 700 20px var(--disp); letter-spacing: .14em; }
+.session { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.session div { border: 1px solid var(--line); border-radius: 14px; padding: 6px; text-align: center; font: 11px var(--mono); background: color-mix(in srgb, var(--card) 40%, transparent); white-space: nowrap; overflow: hidden; }
+.session b { display: block; font-weight: 500; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font: 11px var(--mono); }
+.cal span { padding: 4px 0; color: var(--muted); }
+.cal .d { color: var(--ink); }
+.cal .today { background: var(--acc); color: var(--bg); font-weight: 500; border-radius: 50%; }
+.cal .ev { position: relative; } .cal .ev::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--acc); }
+.cal .hol { color: var(--up); } .cal .today.hol { color: var(--bg); }
+.t-行事曆 { color: #6ee7a8; }
+#modules div { display: grid; grid-template-columns: 62px 1fr 72px; align-items: center; gap: 8px; font: 11px var(--mono); padding: 3px 0; }
+.bar { height: 3px; background: color-mix(in srgb, var(--acc) 14%, transparent); position: relative; border-radius: 2px; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--c, var(--acc)); box-shadow: 0 0 8px var(--c, var(--acc)); border-radius: 2px; transition: width .6s; }
+#modules .s { text-align: right; color: var(--muted); white-space: nowrap; }
 
-/* ---------- 側邊面板 ---------- */
-.panel {
-  position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--panel), 100vw);
-  background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); border-left: 1px solid var(--line);
-  box-shadow: -24px 0 60px rgba(0, 0, 0, .45);
-  transform: translateX(100%); transition: transform .35s ease; z-index: 20;
-  display: flex; flex-direction: column;
-}
+/* 底列：輸入 */
+.cmd { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; }
+.compose { flex: 0 1 760px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 30px; min-width: 260px; transition: border-color .25s, box-shadow .25s; }
+.compose:focus-within { border-color: var(--acc); box-shadow: 0 0 26px color-mix(in srgb, var(--acc) 30%, transparent); }
+.compose input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--ink); font: 15px var(--sans); padding: 0 6px; }
+.compose input::placeholder { color: var(--muted); }
+
+/* 面板：右側抽屜。寬螢幕時右欄讓位、中央縮小；較窄螢幕直接蓋上並加暗 */
+.panel { top: 16px; right: 16px; bottom: 16px; width: min(440px, calc(100vw - 32px)); border-radius: 24px; transform: translateX(calc(100% + 40px)); }
 .panel.open { transform: none; }
-.panel header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); }
-.panel header h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .08em; }
-.panel .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.close { background: none; border: 0; font-size: 22px; color: var(--muted); width: 36px; height: 36px; border-radius: 50%; transition: background .2s, color .2s; }
-.close:hover { background: rgba(255,255,255,.06); color: var(--ink); }
-.view { display: none; }
-.view.show { display: block; }
-.hint { color: var(--muted); font-size: 13px; line-height: 1.6; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-.chip { border: 1px solid var(--line); background: rgba(30,50,100,.35); border-radius: 16px; padding: 6px 12px; font-size: 13px; }
-.chip:hover { border-color: var(--blue); }
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.field { flex: 1; min-width: 0; background: rgba(20,36,74,.7); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); padding: 10px 12px; font-size: 15px; outline: 0; }
-.field:focus { border-color: var(--blue); }
-.btn { border: 1px solid var(--blue); background: var(--blue); color: #fff; border-radius: 10px; padding: 9px 14px; font-size: 14px; white-space: nowrap; }
-.btn { transition: border-color .2s, box-shadow .2s, background .2s; }
-.btn:hover { box-shadow: 0 0 16px var(--blue-soft); }
-.btn.ghost { background: transparent; color: #bcd0ff; border-color: var(--line); }
-.btn.ghost:hover { border-color: var(--blue); }
-.btn.fake { background: transparent; color: #8fa0c4; border: 1px dashed #3a4c78; }
-.btn.fake:hover { box-shadow: none; border-color: var(--muted); }
-.btn.fake::after { content: " · 即將推出"; font-size: 11px; color: #6f80a6; }
-
-/* 對話紀錄 */
-.msg { margin: 0 0 14px; line-height: 1.65; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
-.msg .who { font-size: 12px; color: var(--muted); margin-bottom: 3px; letter-spacing: .1em; }
-.msg.user .bubble { background: rgba(76,141,255,.16); border: 1px solid rgba(76,141,255,.3); }
-.msg .bubble { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; }
-.msg .bubble a { color: #8fb5ff; }
-.tool { font-size: 12px; color: #7f94c2; margin: -6px 0 12px; }
-
-/* 台股 */
-table.quotes { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.quotes th { text-align: left; color: var(--muted); font-weight: 400; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
-.quotes td { padding: 9px 4px; border-bottom: 1px solid rgba(120,160,255,.08); }
-.quotes th.num, .quotes td.num { text-align: right; }
-.quotes td:first-child { white-space: nowrap; }
-.quotes tbody tr:hover td { background: rgba(255,255,255,.03); }
-.quotes .up { color: var(--up); } .quotes .down { color: var(--down); }
-.quotes .rm { background: none; border: 0; color: #5d6d92; font-size: 16px; }
-.meta { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
-.sugg { margin-top: 4px; }
-.sugg button { display: block; width: 100%; text-align: left; background: rgba(20,36,74,.6); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 4px; font-size: 14px; }
-
-/* 假資料卡片 */
-.card { border: 1px solid var(--line); background: rgba(255,255,255,.03); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-.chip { transition: border-color .2s, background .2s; }
-.chip:hover { background: rgba(30,50,100,.6); }
-.card .t { font-size: 15px; } .card .s { font-size: 12px; color: var(--muted); margin-top: 3px; }
-.placeholder { opacity: .55; }
-.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 8px; background: #2b3b63; color: #c3d2f2; margin-left: 6px; }
-
-.toast { position: fixed; left: 50%; top: 22px; transform: translate(-50%, -80px); background: #1a2b55; border: 1px solid var(--line); padding: 10px 18px; border-radius: 20px; font-size: 14px; transition: transform .3s; z-index: 30; }
-.toast.show { transform: translate(-50%, 0); }
-
-/* 寬螢幕：面板開啟時，人像、字幕與輸入列移到左側剩餘空間的中央，不被面板蓋住 */
-@media (min-width: 1000px) {
-  body:has(.panel.open) .stage { right: var(--panel); }
-  body:has(.panel.open) .status,
-  body:has(.panel.open) .composer { left: calc((100vw - var(--panel)) / 2); width: min(720px, calc(100vw - var(--panel) - 48px)); }
-  body:has(.panel.open) .conn { right: calc(var(--panel) + 22px); }
+@media (min-width: 1280px) {
+  :root.panel-open .hud { grid-template-columns: 300px 1fr 0px; padding-right: 476px; }
+  :root.panel-open .col.right, :root.panel-open .clock { opacity: 0; pointer-events: none; }
+  :root.panel-open .orbwrap { width: min(34vh, 22vw); }
 }
-@media (min-width: 1000px) and (max-width: 1279px) {
-  body:has(.panel.open) .orbit { scale: .86; }
-}
-/* 較窄的螢幕：面板直接蓋在上面，背景加暗讓層次清楚 */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: 15; pointer-events: none;
-  background: var(--bg); opacity: 0; transition: opacity .35s ease;
-}
-@media (max-width: 999px) {
-  body:has(.panel.open)::before { opacity: .6; }
-}
-@media (max-width: 640px) {
-  :root { --R: 37vw; --face: 44vw; }
-  .node { width: 70px; height: 70px; margin: -35px 0 0 -35px; }
-  .node span { font-size: 12px; } .node svg { width: 20px; height: 20px; }
-  .stage { inset: 40px 0 150px 0; }
-  .status { bottom: calc(92px + env(safe-area-inset-bottom)); }
-  .composer { bottom: calc(16px + env(safe-area-inset-bottom)); padding-left: 8px; gap: 8px; }
-  .conn { display: none; }
-  .brand { top: calc(18px + env(safe-area-inset-top)); }
-  .panel { border-left: 0; }
-  .panel .body { padding-left: 16px; padding-right: 16px; }
-  .node .soon { right: -10px; }
-  table.quotes { font-size: 13px; }
-  .quotes td { padding: 8px 3px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .face-wrap, .halo, .node button, .orbit::before { animation: none; }
-  .stage, .orbit, .status, .composer, .conn, .panel, body::before { transition: none; }
-}
+body::before { content: ""; position: fixed; inset: 0; z-index: 15; pointer-events: none; background: var(--bg); opacity: 0; transition: opacity .35s; }
+@media (max-width: 1279px) { :root.panel-open body::before { opacity: .55; } }
+@media (max-width: 1180px) { .hud { grid-template-columns: 250px 1fr 250px; } .big { font-size: 32px; } .stats { gap: 16px; } }
 </style>
 </head>
-<body>
-<div class="brand"><b>MICHAEL</b> · 私人管家</div>
-<div class="conn">
-  <span title="Hermes 連線"><i class="dot" id="dotHermes"></i>Hermes</span>
-  <span title="Telegram 由 Hermes gateway 提供"><i class="dot ok"></i>Telegram</span>
-  <span title="Google 授權尚未完成"><i class="dot off"></i>Google</span>
-</div>
+<body data-layout="desktop">
+<div class="hud">
+  <!-- 頂列 -->
+  <div class="brand">
+    <div class="name">MICHAEL</div>
+    <div class="sub lbl"><i class="dot" id="dotHermes"></i>私人管家<a href="/m" onclick="try{localStorage.setItem('michael.view','&quot;mobile&quot;')}catch(_){}">手機版</a></div>
+  </div>
+  <div class="ticker" id="ticker"><span>行情載入中…</span></div>
+  <div class="clock">
+    <div class="t" id="clk">--:--:--</div>
+    <div class="lbl" id="date"></div>
+  </div>
 
-<div class="stage">
-  <div class="orbit" id="orbit">
-    <div class="face-wrap">
-      <div class="halo"></div>
-      <div class="ring"></div>
-      <div class="face"><img src="/static/michael.jpg" alt="Michael"></div>
+  <!-- 左欄 -->
+  <div class="col">
+    <div class="card glass">
+      <h3>市場脈動 <small>證交所</small></h3>
+      <div class="gauges" id="gauges"></div>
+    </div>
+    <div class="card glass">
+      <h3>任務佇列 <small>Hermes 排程</small></h3>
+      <div id="queue"><div class="hint">讀取中…</div></div>
+    </div>
+    <div class="card glass log">
+      <h3>系統紀錄 <small>這台瀏覽器</small></h3>
+      <div id="syslog"></div>
     </div>
   </div>
-</div>
 
-<div class="status">
-  <div class="state" id="state">MICHAEL 待命中</div>
-  <div class="caption" id="caption">您好，我是 Michael。可以打字，或按麥克風直接跟我說。</div>
-</div>
+  <!-- 中央 -->
+  <div class="center">
+    <div class="stack">
+      <div class="orbwrap">
+        <div class="glow"></div>
+        <div class="ticks"></div>
+        <div class="arc"></div><div class="arc b"></div>
+        <div class="ripple"></div><div class="ripple r2"></div>
+        <div class="orb"></div>
+      </div>
+      <div class="title"><div class="nm">MICHAEL</div><div class="lbl" id="state">● 待命中</div></div>
+      <div class="big"><small id="bigLbl">加權指數</small><span id="bigNum">—</span></div>
+      <div id="bigChg"></div>
+      <div class="stats">
+        <div><b id="statChat">0</b><span class="lbl">今日對話</span></div>
+        <div><b id="statNews">0</b><span class="lbl">新聞查詢</span></div>
+        <div><b id="statWatch">0</b><span class="lbl">自選股</span></div>
+        <div><b id="statRem">—</b><span class="lbl">排程提醒</span></div>
+        <div><b id="statMail">—</b><span class="lbl">未讀信</span></div>
+      </div>
+      <div class="caption" id="caption">您好，我是 Michael。可以打字，或按麥克風跟我說。</div>
+    </div>
+  </div>
 
-<form class="composer" id="composer" autocomplete="off">
-  <button type="button" class="iconbtn" id="btnVoice" title="語音回覆：開">
-    <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-  </button>
-  <input id="input" placeholder="跟 Michael 說點什麼…" enterkeyhint="send">
-  <button type="button" class="iconbtn" id="btnMic" title="按一下開始說話，再按一下送出">
-    <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-  </button>
-  <button type="submit" class="iconbtn primary" title="送出">
-    <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-  </button>
-</form>
+  <!-- 右欄 -->
+  <div class="col right">
+    <div class="card glass">
+      <h3>市場狀態 <small>台股 · 證交所休市表</small></h3>
+      <div class="closed" id="mktState">—</div>
+      <div class="lbl" id="mktNext"></div>
+      <div class="session" id="session"></div>
+    </div>
+    <div class="card glass">
+      <h3><span id="calTitle">月曆</span> <small id="calSub">讀取中</small></h3>
+      <div class="cal" id="cal"></div>
+    </div>
+    <div class="card glass" style="flex:1">
+      <h3>功能狀態 <small>MODULES</small></h3>
+      <div id="modules"></div>
+    </div>
+  </div>
+
+  <!-- 底列：輸入 -->
+  <div class="cmd">
+    <form class="compose glass" id="composer" autocomplete="off">
+      <button type="button" class="iconbtn" id="btnVoice" title="語音回覆：開">
+        <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+      <input id="input" placeholder="跟 Michael 說點什麼…" enterkeyhint="send">
+      <button type="button" class="iconbtn" id="btnMic" title="按一下開始說話，再按一下送出">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="iconbtn primary" title="送出">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
 
 <aside class="panel" id="panel">
   <header><h2 id="panelTitle"></h2><button class="close" id="panelClose" aria-label="關閉">×</button></header>
@@ -285,32 +206,6 @@ body::before {
     <section class="view" data-view="chat">
       <div id="log"></div>
       <div class="row"><button class="btn ghost" id="btnClear">清除對話</button></div>
-    </section>
-
-    <!-- 新聞蒐集與驗證 -->
-    <section class="view" data-view="news">
-      <p class="hint">Michael 會搜尋多個來源、交叉比對，標出已證實、有爭議與待確認的內容，並附來源與時間。</p>
-      <div class="chips">
-        <button class="chip" data-topic="今天台股盤前重點與國際市場動態">台股盤前</button>
-        <button class="chip" data-topic="台積電與半導體產業最新新聞">半導體</button>
-        <button class="chip" data-topic="美國聯準會與台灣央行利率、通膨最新消息">總經利率</button>
-        <button class="chip" data-topic="今天台灣重要新聞">台灣要聞</button>
-        <button class="chip" data-topic="AI 產業最新重大新聞">AI 產業</button>
-      </div>
-      <div class="row"><input class="field" id="newsTopic" placeholder="自訂主題，例如：鴻海 AI 伺服器訂單"></div>
-      <div class="row">
-        <select class="field" id="newsRange">
-          <option value="過去 24 小時">過去 24 小時</option>
-          <option value="過去 3 天">過去 3 天</option>
-          <option value="過去一週">過去一週</option>
-        </select>
-        <button class="btn" id="btnNews">搜尋並驗證</button>
-      </div>
-      <div id="newsOut"></div>
-      <div class="row" style="margin-top:18px">
-        <button class="btn fake" data-fake="每日早報排程">排程每日早報</button>
-        <button class="btn fake" data-fake="推送到 Telegram">推送到 Telegram</button>
-      </div>
     </section>
 
     <!-- 台股監看 -->
@@ -325,47 +220,63 @@ body::before {
         <tbody id="quoteBody"><tr><td colspan="5" class="hint">載入中…</td></tr></tbody>
       </table>
       <div class="meta" id="quoteMeta"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost" id="btnAskStock">請 Michael 分析自選股</button>
-      </div>
-      <div class="row">
-        <button class="btn fake" data-fake="到價提醒">設定到價提醒</button>
-        <button class="btn fake" data-fake="異常波動通知">異常波動通知</button>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="btnAskStock">請 Michael 分析自選股</button></div>
+      <div id="alertBox" style="margin-top:18px">
+        <div class="lbl" style="color:var(--acc)">到價提醒</div>
+        <p class="hint" style="margin:4px 0 8px">盤中每 5 分鐘檢查一次，觸發時推送到 Telegram；同一個條件當天只通知一次。也可以直接跟 Michael 說「台積電跌破 2400 提醒我」。</p>
+        <div id="alertList"></div>
+        <div class="row">
+          <input class="field" id="alertStock" placeholder="股票名稱或代號" style="flex:1.3">
+          <select class="field" id="alertOp" style="flex:.7"><option value="below">跌破</option><option value="above">漲破</option></select>
+          <input class="field" id="alertPrice" type="number" step="0.01" min="0" placeholder="價格" style="flex:.8">
+          <button class="btn" id="btnAlertAdd">新增</button>
+        </div>
+        <div class="row" style="align-items:center">
+          <label class="hint"><input type="checkbox" id="alertLimits"> 自選股漲停／跌停時通知</label>
+        </div>
+        <div class="row" style="align-items:center">
+          <label class="hint"><input type="checkbox" id="alertIndexOn"> 加權指數單日漲跌超過</label>
+          <input class="field" id="alertIndex" type="number" step="0.1" min="0.1" style="flex:none;width:76px;padding:6px 10px">
+          <span class="hint">% 時通知</span>
+        </div>
       </div>
       <p class="hint">僅供資訊參考；Michael 不下單、不連接券商帳號。</p>
     </section>
 
     <!-- 行事曆 -->
     <section class="view" data-view="calendar">
-      <p class="hint">Google 日曆授權尚未完成。完成後這裡會顯示真實行程。<span class="badge">待接通</span></p>
-      <div class="placeholder">
-        <div class="card"><div class="t">09:30　範例：團隊週會</div><div class="s">Google Meet · 範例資料</div></div>
-        <div class="card"><div class="t">14:00　範例：與客戶通話</div><div class="s">範例資料</div></div>
-      </div>
-      <div class="row"><button class="btn fake" data-fake="新增行程">新增行程</button><button class="btn fake" data-fake="今日行程簡報">今日行程簡報</button></div>
-      <div class="row"><button class="btn fake" data-fake="衝突檢查">檢查行程衝突</button></div>
+      <div class="meta" id="calMeta">讀取 Google 日曆中…</div>
+      <div id="calList"></div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="btnCalBrief">請 Michael 做今日行程簡報</button></div>
+      <div class="lbl" style="margin:18px 0 8px">新增行程</div>
+      <form id="calNew">
+        <div class="row"><input class="field" id="calNewTitle" placeholder="行程名稱，例如：跟王先生開會" maxlength="200" required></div>
+        <div class="row"><input class="field" type="date" id="calNewDate" required></div>
+        <div class="row">
+          <input class="field" type="time" id="calNewStart" required aria-label="開始時間">
+          <span class="hint" style="align-self:center">到</span>
+          <input class="field" type="time" id="calNewEnd" required aria-label="結束時間">
+        </div>
+        <div class="row"><input class="field" id="calNewLoc" placeholder="地點（可不填）" maxlength="200"><button class="btn" id="btnCalNew">新增到 Google 日曆</button></div>
+      </form>
+      <p class="hint">按「新增」就會直接建立在您的個人主日曆。用說的或在 Telegram 交代時，Michael 會先複述再建立；修改或刪除一律先跟您確認。</p>
     </section>
 
     <!-- 提醒 -->
     <section class="view" data-view="reminders">
-      <p class="hint">提醒會由 Hermes 排程送到 Telegram 或這個網頁。<span class="badge">待接通</span></p>
-      <div class="placeholder">
-        <div class="card"><div class="t">範例：每天 08:30 盤前早報</div><div class="s">重複 · 平日</div></div>
-        <div class="card"><div class="t">範例：週五 17:00 整理本週帳單</div><div class="s">重複 · 每週</div></div>
-      </div>
-      <div class="row"><input class="field" placeholder="例如：明天下午三點提醒我打給王經理" disabled></div>
-      <div class="row"><button class="btn fake" data-fake="新增提醒">新增提醒</button><button class="btn fake" data-fake="提醒清單">查看全部</button></div>
+      <div class="meta" id="remMeta">讀取 Hermes 排程中…</div>
+      <div id="remList"></div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="btnRemRefresh">更新</button></div>
+      <p class="hint">提醒一律送到 Telegram。要新增、修改或取消，直接在 Telegram 或對話框跟 Michael 說（例如「每天早上 7 點叫我起床」），他會先跟您確認時間與內容。這裡只顯示清單。</p>
     </section>
 
     <!-- 郵件 -->
     <section class="view" data-view="mail">
-      <p class="hint">Gmail 授權尚未完成。寄信或回信前，Michael 一定會先給您確認內容。<span class="badge">待接通</span></p>
-      <div class="placeholder">
-        <div class="card"><div class="t">範例：銀行對帳單通知</div><div class="s">未讀 · 範例資料</div></div>
-        <div class="card"><div class="t">範例：會議邀請回覆</div><div class="s">需要回覆 · 範例資料</div></div>
-      </div>
-      <div class="row"><button class="btn fake" data-fake="未讀摘要">未讀信件摘要</button><button class="btn fake" data-fake="整理收件匣">整理收件匣</button></div>
-      <div class="row"><button class="btn fake" data-fake="草擬回信">草擬回信</button></div>
+      <div class="meta" id="mailMeta">讀取 Gmail 中…</div>
+      <div id="mailList"></div>
+      <div id="mailRead" hidden></div>
+      <div class="row" id="mailBtns" style="margin-top:14px"><button class="btn ghost" id="btnMailRefresh">更新</button><button class="btn ghost" id="btnMailBrief">請 Michael 摘要未讀信</button></div>
+      <p class="hint">顯示 Gmail「主要」分頁最新 15 封，點開會標成已讀。每天 21:00 會把過去 24 小時的未讀重點推送到 Telegram。Michael 只讀信，不寄信、不回信、不刪信。</p>
     </section>
   </div>
 </aside>
@@ -373,7 +284,7 @@ body::before {
 <div class="toast" id="toast"></div>
 
 <script>
-// 直接用「檔案」開啟 index.html 時，頁面連不到伺服器；改顯示正確開法
+// 直接用「檔案」開啟時連不到伺服器；改顯示正確開法
 if (location.protocol === "file:") {
   document.body.innerHTML = `<div style="max-width:520px;margin:18vh auto;padding:0 16px;line-height:1.8;text-align:center">
     <h2 style="font-weight:600;letter-spacing:.08em">請透過伺服器開啟 Michael</h2>
@@ -381,268 +292,8 @@ if (location.protocol === "file:") {
     <p><a href="http://127.0.0.1:8700" style="color:#8fb5ff;font-size:20px">http://127.0.0.1:8700</a></p></div>`;
   throw new Error("opened via file://");
 }
-const $ = s => document.querySelector(s);
-const ICONS = {
-  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
-  news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
-  stocks: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  reminders: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
-};
-const MENU = [
-  ["chat", "對話"], ["news", "新聞"], ["stocks", "台股"],
-  ["calendar", "行事曆", true], ["reminders", "提醒", true], ["mail", "郵件", true],
-];
-
-// ---------- 環繞選單 ----------
-const orbit = $("#orbit");
-MENU.forEach(([id, label, soon], i) => {
-  const n = document.createElement("div");
-  n.className = "node";
-  n.style.setProperty("--a", (-90 + i * 360 / MENU.length) + "deg");
-  n.innerHTML = `<button data-open="${id}" style="--d:${(i * 0.7).toFixed(1)}s">
-      <svg viewBox="0 0 24 24">${ICONS[id]}</svg><span>${label}</span>${soon ? '<em class="soon">待接通</em>' : ""}</button>`;
-  orbit.appendChild(n);
-});
-
-const panel = $("#panel");
-function openPanel(id) {
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("show", v.dataset.view === id));
-  document.querySelectorAll("[data-open]").forEach(b => b.classList.toggle("active", b.dataset.open === id));
-  $("#panelTitle").textContent = MENU.find(m => m[0] === id)[1];
-  panel.classList.add("open");
-  if (id === "stocks") loadQuotes();
-  if (id === "chat") $("#log").lastElementChild?.scrollIntoView();
-}
-function closePanel() { panel.classList.remove("open"); document.querySelectorAll("[data-open]").forEach(b => b.classList.remove("active")); }
-document.addEventListener("click", e => {
-  const o = e.target.closest("[data-open]"); if (o) openPanel(o.dataset.open);
-  const f = e.target.closest("[data-fake]"); if (f) toast(`「${f.dataset.fake}」即將推出，功能串接中`);
-});
-$("#panelClose").onclick = closePanel;
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
-
-function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
-}
-
-// ---------- 狀態 ----------
-function setState(s, text) {
-  document.body.classList.toggle("thinking", s === "thinking");
-  document.body.classList.toggle("speaking", s === "speaking");
-  $("#state").textContent = text || { idle: "MICHAEL 待命中", thinking: "思考中…", speaking: "說話中", listening: "聆聽中…" }[s];
-}
-
-// ---------- 對話 ----------
-let history = [];
-try { history = JSON.parse(localStorage.getItem("michael.history") || "[]"); } catch (_) {}
-const save = () => { try { localStorage.setItem("michael.history", JSON.stringify(history.slice(-40))); } catch (_) {} };
-
-const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-const linkify = s => esc(s)
-  .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-  .replace(/(^|[\s(（])(https?:\/\/[^\s)）<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>')
-  .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
-
-function addMsg(role, text) {
-  const d = document.createElement("div");
-  d.className = "msg " + role;
-  d.innerHTML = `<div class="who">${role === "user" ? "您" : "MICHAEL"}</div><div class="bubble"></div>`;
-  d.querySelector(".bubble").innerHTML = linkify(text);
-  $("#log").appendChild(d); d.scrollIntoView({ block: "end" });
-  return d.querySelector(".bubble");
-}
-history.forEach(m => addMsg(m.role, m.content));
-
-let busy = false;
-async function ask(text, opts = {}) {
-  text = text.trim(); if (!text || busy) return;
-  busy = true; stopAudio();
-  history.push({ role: "user", content: opts.display || text });
-  addMsg("user", opts.display || text);
-  const outBubble = addMsg("assistant", "");
-  const mirror = opts.mirror; // 例如新聞面板也同步顯示
-  setState("thinking"); $("#caption").textContent = "";
-  const messages = history.slice(-20).map(m => ({ role: m.role, content: m.content }));
-  messages[messages.length - 1] = { role: "user", content: text };
-  let reply = "";
-  try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
-    setDot(true);
-    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", event = "";
-    while (true) {
-      const { value, done } = await reader.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).replace(/\r$/, ""); buf = buf.slice(i + 1);
-        if (!line) { event = ""; continue; }
-        if (line.startsWith(":")) continue;
-        if (line.startsWith("event:")) { event = line.slice(6).trim(); continue; }
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim(); if (data === "[DONE]") continue;
-        let j; try { j = JSON.parse(data); } catch (_) { continue; }
-        if (event === "error" || j.error) { reply += "⚠️ " + (j.error?.message || j.error); continue; }
-        if (event === "hermes.tool.progress") {
-          const name = j.tool || j.name || j.label || "工具";
-          setState("thinking", "使用工具：" + name); continue;
-        }
-        const delta = j.choices?.[0]?.delta?.content;
-        if (delta) {
-          reply += delta;
-          outBubble.innerHTML = linkify(reply);
-          if (mirror) mirror.innerHTML = linkify(reply);
-          $("#caption").textContent = reply.slice(-90);
-          outBubble.scrollIntoView({ block: "end" });
-        }
-      }
-    }
-  } catch (e) {
-    setDot(false); reply = reply || "⚠️ 連不到 Michael：" + e.message;
-  }
-  outBubble.innerHTML = linkify(reply || "（沒有回覆）");
-  if (mirror) mirror.innerHTML = linkify(reply);
-  history.push({ role: "assistant", content: reply }); save();
-  $("#caption").textContent = firstSentence(reply);
-  busy = false;
-  if (voiceOn && reply && !reply.startsWith("⚠️")) await speak(reply); else setState("idle");
-}
-const firstSentence = t => (t.replace(/\s+/g, " ").match(/^.{1,90}?[。！？!?]/) || [t.slice(0, 90)])[0];
-
-$("#composer").onsubmit = e => { e.preventDefault(); const v = $("#input").value; $("#input").value = ""; ask(v); };
-$("#btnClear").onclick = () => { history = []; save(); $("#log").innerHTML = ""; toast("對話已清除"); };
-function setDot(ok) { $("#dotHermes").className = "dot " + (ok ? "ok" : "off"); }
-const ping = () => fetch("/api/health").then(r => r.json()).then(d => setDot(d.hermes)).catch(() => setDot(false));
-ping(); setInterval(ping, 30000);
-
-// ---------- 語音回覆（Edge TTS + 依音量發光） ----------
-let voiceOn = true; try { voiceOn = localStorage.getItem("michael.voice") !== "off"; } catch (_) {}
-const btnVoice = $("#btnVoice");
-const syncVoiceBtn = () => { btnVoice.classList.toggle("off", !voiceOn); btnVoice.title = "語音回覆：" + (voiceOn ? "開" : "關"); };
-syncVoiceBtn();
-btnVoice.onclick = () => { voiceOn = !voiceOn; try { localStorage.setItem("michael.voice", voiceOn ? "on" : "off"); } catch (_) {} syncVoiceBtn(); if (!voiceOn) stopAudio(); toast("語音回覆" + (voiceOn ? "已開啟" : "已關閉")); };
-
-let audioCtx, analyser, curAudio, raf;
-function speechText(t) {
-  return t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[#*_`>|]/g, "")
-          .replace(/\n{2,}/g, "\n").trim().slice(0, 600);
-}
-async function speak(text) {
-  try {
-    setState("speaking");
-    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: speechText(text) }) });
-    if (!r.ok) throw new Error("tts " + r.status);
-    const url = URL.createObjectURL(await r.blob());
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") await audioCtx.resume();
-    const a = new Audio(url); curAudio = a;
-    const src = audioCtx.createMediaElementSource(a);
-    analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
-    src.connect(analyser); analyser.connect(audioCtx.destination);
-    const buf = new Uint8Array(analyser.fftSize);
-    const tick = () => {
-      analyser.getByteTimeDomainData(buf);
-      let sum = 0; for (const v of buf) sum += (v - 128) ** 2;
-      const lvl = Math.min(1, Math.sqrt(sum / buf.length) / 38);
-      document.documentElement.style.setProperty("--level", lvl.toFixed(3));
-      raf = requestAnimationFrame(tick);
-    };
-    a.onended = () => { stopAudio(); URL.revokeObjectURL(url); };
-    await a.play(); tick();
-  } catch (e) { stopAudio(); }
-}
-function stopAudio() {
-  cancelAnimationFrame(raf);
-  if (curAudio) { curAudio.pause(); curAudio = null; }
-  document.documentElement.style.setProperty("--level", 0);
-  if (!busy) setState("idle");
-}
-
-// ---------- 語音輸入（本機 Whisper） ----------
-let rec, chunks = [];
-const btnMic = $("#btnMic");
-btnMic.onclick = async () => {
-  if (rec && rec.state === "recording") { rec.stop(); return; }
-  try {
-    stopAudio();
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    rec = new MediaRecorder(stream); chunks = [];
-    rec.ondataavailable = e => chunks.push(e.data);
-    rec.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop()); btnMic.classList.remove("rec");
-      setState("thinking", "辨識語音中…");
-      try {
-        const r = await fetch("/api/stt", { method: "POST", body: new Blob(chunks, { type: rec.mimeType }) });
-        const { text } = await r.json();
-        if (text) ask(text); else { setState("idle"); toast("沒有聽清楚，請再說一次"); }
-      } catch (e) { setState("idle"); toast("語音辨識失敗"); }
-    };
-    rec.start(); btnMic.classList.add("rec"); setState("listening");
-  } catch (e) { toast("無法使用麥克風：" + e.message); }
-};
-
-// ---------- 新聞蒐集與驗證 ----------
-function newsPrompt(topic, range) {
-  return `請幫我蒐集並驗證「${topic}」${range}的新聞。要求：
-1. 用網路搜尋，至少比對 3 個不同且可信的來源。
-2. 依重要性列出 3–6 則重點，每則一兩句話。
-3. 每則標註驗證狀態：【已證實】多個獨立來源一致、【有出入】來源說法不同、【待確認】只有單一來源或傳聞。
-4. 每則附來源名稱、連結與發布時間（台灣時間）。
-5. 最後用兩三句話整合：這些消息對我（關注台股）的意義。不要提供買賣建議。`;
-}
-async function runNews(topic) {
-  topic = (topic || "").trim(); if (!topic) { toast("請輸入主題"); return; }
-  const out = $("#newsOut");
-  out.innerHTML = '<div class="card"><div class="s">Michael 正在搜尋與比對來源…</div><div class="t" style="white-space:pre-wrap;margin-top:8px"></div></div>';
-  await ask(newsPrompt(topic, $("#newsRange").value), { display: `新聞蒐集與驗證：${topic}（${$("#newsRange").value}）`, mirror: out.querySelector(".t") });
-  out.querySelector(".s").textContent = "完成 · " + new Date().toLocaleString("zh-TW", { hour12: false });
-}
-document.querySelectorAll("[data-topic]").forEach(c => c.onclick = () => { $("#newsTopic").value = c.dataset.topic; runNews(c.dataset.topic); });
-$("#btnNews").onclick = () => runNews($("#newsTopic").value);
-
-// ---------- 台股 ----------
-let watch = [];
-async function loadQuotes() {
-  try {
-    watch = await (await fetch("/api/watchlist")).json();
-    const d = await (await fetch("/api/stocks?codes=" + encodeURIComponent(watch.join(",")))).json();
-    if (d.error) throw new Error(d.error);
-    const fmt = (v, n = 2) => v == null ? "—" : Number(v).toLocaleString("zh-TW", { minimumFractionDigits: n, maximumFractionDigits: n });
-    $("#quoteBody").innerHTML = d.results.map(q => {
-      const cls = q.change > 0 ? "up" : q.change < 0 ? "down" : "";
-      const price = q.last_trade ?? null;
-      const chg = q.change == null ? (Number(q.volume_lots) > 0 ? "—" : "未成交") : `${q.change > 0 ? "+" : ""}${fmt(q.change)} (${q.change_pct > 0 ? "+" : ""}${q.change_pct}%)`;
-      return `<tr><td>${esc(q.name || "")}<div class="s hint">${q.code} · ${q.market}</div></td>
-        <td class="num ${cls}">${price == null ? (q.best_bid ? `<span class="hint">買 ${fmt(q.best_bid)}／賣 ${fmt(q.best_ask)}</span>` : `<span class="hint">昨收 ${fmt(q.prev_close)}</span>`) : fmt(price)}</td>
-        <td class="num ${cls}">${chg}</td><td class="num">${q.volume_lots ?? "—"}</td>
-        <td><button class="rm" data-rm="${q.code}" title="移除">×</button></td></tr>`;
-    }).join("") || '<tr><td colspan="5" class="hint">尚無自選股</td></tr>';
-    $("#quoteMeta").textContent = `來源：${d.source}　報價時間：${d.results[0]?.quote_time || "—"}　取得：${d.fetched_at}`;
-  } catch (e) {
-    $("#quoteBody").innerHTML = `<tr><td colspan="5" class="hint">取得報價失敗：${esc(e.message)}</td></tr>`;
-  }
-}
-async function saveWatch() { await fetch("/api/watchlist", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(watch) }); loadQuotes(); }
-$("#quoteBody").onclick = e => { const b = e.target.closest("[data-rm]"); if (b) { watch = watch.filter(c => c !== b.dataset.rm); saveWatch(); } };
-$("#btnRefresh").onclick = loadQuotes;
-let sugT;
-$("#stockAdd").oninput = e => {
-  clearTimeout(sugT); const q = e.target.value.trim();
-  if (!q) { $("#stockSugg").innerHTML = ""; return; }
-  sugT = setTimeout(async () => {
-    const d = await (await fetch("/api/stocks/search?q=" + encodeURIComponent(q))).json();
-    $("#stockSugg").innerHTML = (d.results || []).slice(0, 6).map(r => `<button data-add="${r.code}">${r.code}　${esc(r.name)}　<span class="hint">${r.market}</span></button>`).join("");
-  }, 250);
-};
-$("#stockSugg").onclick = e => {
-  const b = e.target.closest("[data-add]"); if (!b) return;
-  if (!watch.includes(b.dataset.add)) watch.push(b.dataset.add);
-  $("#stockAdd").value = ""; $("#stockSugg").innerHTML = ""; saveWatch();
-};
-$("#btnAskStock").onclick = () => { openPanel("chat"); ask(`請用 tw-stock 查詢我的自選股（${watch.join("、")}）目前報價，簡短整理今天的表現與值得注意的地方，附資料來源與時間。不要給買賣建議。`, { display: "請分析我的自選股" }); };
-setInterval(() => { if (panel.classList.contains("open") && $('[data-view="stocks"]').classList.contains("show")) loadQuotes(); }, 30000);
 </script>
+<script src="/static/orbits.js"></script>
+<script src="/static/app.js"></script>
 </body>
 </html>

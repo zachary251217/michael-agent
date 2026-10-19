@@ -14,3 +14,6 @@ google_token.json
 web/data/
 __pycache__/
 *.pyc
+
+# 傳到手機用的匯出檔（由 docs/*.md 產生）
+docs/export/

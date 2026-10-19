@@ -1,6 +1,6 @@
 # Michael Agent 交接紀錄
 
-更新日期：2026-10-16（Asia/Taipei）
+更新日期：2026-10-18（Asia/Taipei）
 
 ## 目前任務規劃與進度（2026-10-16 起）
 
@@ -8,14 +8,15 @@
 
 | # | 項目 | 狀態 |
 |---|---|---|
-| 1 | 網頁頁面樣式調整 | **改版設計確認中**：使用者要求改成參考影片（Friday／Jarvis 式 HUD）的風格，並另做手機版頁面；樣式須先經使用者確認才動網站 |
-| 2 | Telegram 實測（allowlist 僅本人） | 未開始；先前已設好 allowlist 並有一次實機回覆紀錄，待使用者確認 |
-| 3 | 網頁麥克風實測 | 未開始；已知問題：伺服器紀錄出現一次 `av.error.EOFError`（錄音檔為空或截斷），待此項處理 |
-| 4 | Google 行事曆授權與讀取 | 未開始；OAuth 已完成、日曆唯讀查詢成功，待使用者確認 |
-| 5 | Notion 連線測試 | 未開始；需使用者分享測試頁面 |
-| 6 | `.env` 清理（QQ_* 已移除；SIGNAL_* 待決定） | 未開始 |
-| 7 | 常駐啟動（launchd） | 未開始 |
-| 8 | 網頁功能補完：行事曆 → 提醒 → 台股到價提醒 → 郵件 | 未開始 |
+| 1 | 網頁頁面樣式調整 | **已完成**（2026-10-17：使用者確認設計並表示改完即結束此項；Claude Code 已實測桌機與手機） |
+| 2 | Telegram 實測（allowlist 僅本人） | **已完成**（2026-10-17：使用者確認兩則訊息都收到正確回覆） |
+| 3 | 網頁麥克風實測 | **已完成**（2026-10-17 17:11：使用者表示語音試用完畢；17:09 網頁對話回覆正常，額度恢復後無錯誤） |
+| 4 | Google 行事曆授權與讀取 | **已完成**（2026-10-18：使用者新增測試行程，Michael 讀取正確） |
+| 5 | Notion 連線測試 | **已完成**（2026-10-18：使用者以自己的頁面實測無誤） |
+| 6 | `.env` 清理（QQ_* 已移除；SIGNAL_* 已刪除） | **已完成**（2026-10-18：使用者確認；NOTION_API_TOKEN／NOTION_KEYRING 不影響使用，依使用者決定保留） |
+| 7 | 常駐啟動（launchd） | **已完成**（2026-10-18：使用者重開機驗收，網頁與 Telegram 皆不需手動開終端機即可使用） |
+| 插隊 | 個性設定與專屬聲音（A 個性表單 → SOUL.md；B 開源自訂聲音） | **A 已完成**（2026-10-18 使用者看過 5 個情境回覆並在 Telegram 試過，回覆「可以沒問題」）；**B 進行中**（等使用者錄音與 Qwen 0.6B 決定） |
+| 8 | 網頁功能補完：行事曆 → 提醒 → 台股到價提醒 → 郵件 | **進行中**（桌機優先；8-1 行事曆已完成，8-2 提醒待 10/19 07:00 實際送達驗收；8-3 到價提醒＋盤前早報已實作、待 10/19 驗收；8-5 新聞：獨立新聞頁（附照片）、18:00 摘要、盤前早報追蹤主題已上線，待使用者使用驗收；行事曆新增已上線，待實際新增一筆驗收；8-4 郵件已完成（10-18 使用者在主對話確認測試完畢；21:00 摘要首次實際推送待今晚確認）） |
 
 ### 第 1 項：網頁樣式調整紀錄
 
@@ -24,7 +25,191 @@
 - 面板改為不透明漸層底（手機版不再透出底下人像），台股表格欄名對齊、股票名稱與代號不斷行，按鈕列可換行，手機寬度無橫向捲動（實測最寬元素 359px／375px）。
 - 新增軌道虛線（緩慢旋轉，reduced-motion 時停止）、待接通標籤移到按鈕外緣、輸入列聚焦發光、鍵盤焦點外框、iPhone 安全區域留白。
 - `web/server.py` 為非 API 回應加上 `Cache-Control: no-cache`，避免瀏覽器沿用舊版頁面；**已快取舊版的瀏覽器需強制重新整理一次（⌘⇧R）**。
-- **2026-10-16 改版方向（設計確認中，尚未改網站）**：使用者已選定：主色依狀態切換（待命藍、思考／說話琥珀金）；**不使用人像**，說話動畫為光球依音量脹縮並送出漣漪；功能按鈕改為「行星環繞」：小光球沿三條傾斜橢圓軌道公轉，後半圈縮小變暗並被主光球遮住；桌機滑鼠進入軌道區減速、停在行星上即停止並放大，手機按住時暫停；底部只留輸入框；手機版不用方格，改為半透明圓弧邊框（股價小卡、對話卡、輸入框、底部面板）；光球與行星改為外部假光源從斜上方（左上、偏高，約 36%／18%）打光：受光點高光、往背光面漸暗、受光側細亮邊、背光側內陰影、較明顯的柔和流動光紋、光源輕微擺動；行星縮小（桌機 22px、手機 16px 不顯示圖示）；行星只在待命時公轉，思考／說話時沿各自軌道快速移到主星左右兩側（左：對話／新聞／台股，右：郵件／提醒／行事曆），回到待命再從原地緩緩加速公轉；桌機卡片與輸入框也改為半透明圓弧邊框；資訊卡第一版以 Claude Code 提出的範圍為準；手機另做獨立頁面，手機開啟自動導向並可切換回桌機版。設計預覽為暫存檔（桌機／手機兩頁，以本機 8701 埠提供），**等使用者最後確認後才改 `web/`**。
+- **2026-10-17 HUD 改版已上線**：`web/static/index.html`（桌機）、`mobile.html`（手機，網址 `/m`，手機開啟首頁自動導向，可切換回桌機）、共用 `michael.css`、`app.js`、`orbits.js`；`server.py` 新增 `/m` 與 `/api/market`（加權、櫃買指數）。真實資料：指數與自選股（證交所）、市場狀態（依時間判斷，未計國定假日）、時鐘、當月月曆、系統紀錄（此瀏覽器的實際事件）、今日對話與新聞查詢次數、功能狀態（依 Hermes 健康檢查；Telegram 以 gateway 運作推定）。待接通：任務佇列、行程點、提醒數、未讀信數，以及行事曆／提醒／郵件面板內容。實測：對話自動切換 思考→說話→待命、行星定位與恢復公轉、工具紀錄、語音播放、面板開啟版面、手機導向與底部面板、無橫向捲動。手機「按住說話」與瀏覽器麥克風錄音尚待第 3 項實測。證交所偶爾回錯誤時頁面會顯示 502，下次更新即恢復。
+- **2026-10-16 改版方向（已於 10-17 上線）**：使用者已選定：主色依狀態切換（待命藍、思考／說話琥珀金）；**不使用人像**，說話動畫為光球依音量脹縮並送出漣漪；功能按鈕改為「行星環繞」：小光球沿三條傾斜橢圓軌道公轉，後半圈縮小變暗並被主光球遮住；桌機滑鼠進入軌道區減速、停在行星上即停止並放大，手機按住時暫停；底部只留輸入框；手機版不用方格，改為半透明圓弧邊框（股價小卡、對話卡、輸入框、底部面板）；光球與行星改為外部假光源從斜上方（左上、偏高，約 36%／18%）打光：受光點高光、往背光面漸暗、受光側細亮邊、背光側內陰影、較明顯的柔和流動光紋，光源固定左上不擺動；行星縮小（桌機 22px、手機 16px 不顯示圖示）；行星只在待命時公轉，思考／說話時沿各自軌道快速移到主星左右兩側並靜止（左：對話／新聞／台股，右：郵件／提醒／行事曆），回到待命再從原地緩緩加速公轉；桌機卡片與輸入框也改為半透明圓弧邊框；資訊卡第一版以 Claude Code 提出的範圍為準；手機另做獨立頁面，手機開啟自動導向並可切換回桌機版。設計預覽為暫存檔（桌機／手機兩頁，以本機 8701 埠提供），**等使用者最後確認後才改 `web/`**。
+
+### 插隊：個性設定與專屬聲音（2026-10-18 起）
+
+- 使用者 10-18 插入此項，A（個性）與 B（聲音）分開驗收，完成後回到第 8 項。插隊計畫中「第 5 項等實測、第 6 項等決定 Signal」已過時：兩項都已完成。8-2 的 10/19 07:00 送達驗收照常進行。
+- **A 個性**：待使用者確認題目大綱 → 用 Artifact 做私人表單（答案存在 Artifact 資料庫，可分次填、Claude Code 可直接讀）→ 整理成精簡設定寫入 `profile/SOUL.md`，同步到 `~/.hermes/profiles/michael/SOUL.md`（同步前先備份），做事規則必要時補進 `AGENTS.md` → 用 3–5 個情境在網頁與 Telegram 實測，使用者確認才算完成。
+- **B 聲音**：使用者的選擇（10-18）：以本人錄音當參考、男聲 35–45 歲沉穩、低沉穩重＋溫暖親切、台灣華語、試聽階段下載上限 10 GB。
+  - 這台 Mac：Apple M2、8 GB 記憶體、可用空間約 148 GB、沒有 Homebrew／conda；獨立環境用 Hermes 附的 uv（`~/.hermes/tools/uv-*/uv`）建在 `~/michael-voice`（儲存庫外），錄音與模型也放在那裡，不進儲存庫。
+  - 候選：Qwen3-TTS Base（Apache-2.0，MLX，1.7B 8-bit 約 3.1 GB／0.6B 約 2.0 GB）、GPT-SoVITS v2ProPlus（MIT，v2ProPlus 推理模型約 1.3 GB，另有 G2PW 等）、Fun-CosyVoice3-0.5B（Apache-2.0，官方未支援 Mac，備選）。F5-TTS 的權重為 CC-BY-NC，未列入。
+  - 10-18 使用者同意下載。已安裝（共約 7 GB，`~/michael-voice/env.sh` 設定 uv、Python、HF 快取都在該資料夾）：
+    - Qwen3-TTS：`~/michael-voice/qwen/.venv`（mlx-audio 0.5.9）＋ `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit`（2.9 GB）。
+    - GPT-SoVITS（GitHub 1b47ca0）：`~/michael-voice/GPT-SoVITS/.venv`（Python 3.11、torch 2.8.0 CPU，避開需要 FFmpeg 函式庫的 torchcodec；ffmpeg 用 imageio-ffmpeg 的執行檔連到 venv/bin）＋ v2ProPlus 推理與微調模型（1.3 GB）、G2PW（608 MB）、fast_langdetect（129 MB）、nltk、open_jtalk 字典。
+  - 冒煙測試（用 Edge 雲哲合成的一句話暫代參考音，只驗證流程與速度）：兩者念出的內容經語音辨識核對都正確。
+    - Qwen3-TTS 1.7B（MLX）：載入 5 秒，每句 25–31 秒（RTF 約 6），記憶體峰值 6.1 GB；這台 8 GB 的 Mac 原本就用了 7.6 GB swap，太慢，不適合即時回覆。0.6B 版（約 2.0 GB）尚未下載，要先問使用者。
+    - GPT-SoVITS v2ProPlus（CPU）：載入 2.4 秒，第一句 17 秒（含首次載入子模型），之後 4.4 秒的句子約 5.3 秒（RTF 約 1.2），記憶體峰值約 4.8 GB。改用 MPS（Mac GPU）反而更慢（RTF 15、峰值 9.8 GB），維持 CPU。
+  - Acer 有「GeForce GTX」貼紙＝NVIDIA 顯卡，型號待使用者在 Acer 上確認（i5-11400H 筆電常見 GTX 1650 4 GB）；GPT-SoVITS 在 NVIDIA 顯卡上會快很多。
+  - 朗讀稿：`docs/voice-recording-script.md`（3 段參考音＋40 句約 3–4 分鐘訓練語料，錄音放 `~/michael-voice/ref/`）。
+  - 10-18 發現網頁 `/api/tts` 偶發 500（edge-tts `NoAudioReceived`，非 403，重試即正常）；接新聲音時一併加上重試與退回 Edge。
+  - 下一步：使用者錄音 → 轉 WAV、切句、語音辨識核對 → 兩方案同句試聽與計時 → 使用者選定 → 接 `/api/tts`、Hermes 自訂指令型 TTS（`tts.providers.<name>: {type: command, ...}`），失敗退回 Edge。
+- **A 題目草稿**：`docs/personality-form.md`（55 題，每題都有「其他」與補充欄），10-18 使用者要求先看題目再做表單。
+- 10-18 晚：使用者決定直接在匯出的題目檔（`docs/export/` 的 .docx／.txt，已用 SendUserFile 傳給使用者）上作答，晚上連同 7 個錄音檔一起交回；Artifact 線上表單暫不做。代貼到微信的步驟使用者說先跳過（這個對話沒有電腦操作功能）。Qwen3-TTS 0.6B 是否下載尚未回覆。
+- 10-18 22:10 使用者交回填好的問卷（`~/Desktop/michael agent個性問卷.docx`，私人資料，不複製進儲存庫）。已歸納成「思考方式、做事方式、與使用者相處」三段寫進 `profile/SOUL.md`（1.5 KB → 3.9 KB），同步到 profile 前備份為 `backups/SOUL.md.2026-10-18-before-personality.bak`，並重啟 gateway。取捨：情緒化或不適用助理的部分（生氣罵人、抽菸喝咖啡、以績效追責）不照搬，改寫成助理行為；積極的風險偏好不寫成 Michael 的個性，改成「用使用者的判斷框架整理資料，但不給買賣建議」，以免和金融邊界衝突；生意與個人細節只寫成一般化描述。說話方式維持原樣，等使用者提供模型設定。
+- 網頁 5 個情境實測（gpt-6-sol）：穩賺投資→先暫停、要書面資料與獲利來源、看不懂不投（28 秒）；報價單算錯→主動更正、先核對整張、附更正話術（9 秒）；台積電大跌焦慮→先同理、核對證交所資料（指出 10/16 實際跌 0.82%）；AI 機櫃生意→分週推進、負責人、書面協議（56 秒）；會議撞期→查行事曆發現沒登記，請使用者補資料（34 秒）。
+- 調整一次：第一輪台積電題出現「今晚先不要因焦慮決定賣出」這種軟性買賣建議、機櫃題沒從國際局勢切入 → SOUL 改成「被問買賣或續抱不給答案，用使用者的框架（前瞻性、國際新聞、產業風向、是否權重股）列資料」與「先看國際局勢（政策、出口管制、地緣）」。重跑後：台積電題明說「不替您下買賣結論」並依框架整理；機櫃題先查原廠部署要求與出口管制，再分三週推進。待使用者看回覆並在 Telegram（gpt-5.6-sol）試一兩題後確認。
+- 10-18 23:20 使用者確認 A「可以沒問題」，但覺得等待時間仍太長。實測（Hermes API 直連）：「你好」gpt-6-sol 首字 1.5 秒、gpt-5.6-sol 5.2 秒；「台積電現在多少錢」原本會先 skill_view 讀 skill 說明再執行指令，約 9–11 秒。處理：
+  - AGENTS.md 台股段改成直接執行 `./scripts/tws`、新增「速度」原則（列出指令的查詢不要先 skill_view）→ 工具呼叫只剩 terminal。
+  - 使用者同意：michael 預設模型 gpt-5.6-sol → **gpt-6-sol**（Telegram 與所有排程都跟著換；備份 `backups/config.yaml.2026-10-18-before-6sol.bak`），換後「你好」首字 1.9 秒。使用者沒選 Telegram 串流顯示與預設淺思考（`streaming.enabled` 仍 false、`agent.reasoning_effort` 未設）。
+  - 網頁語音改成邊生成邊念（app.js `feedSpeech`／`enqueueSpeech`：寫到完整句子就送 TTS，前一句播放時下一句已在合成，最多念約 600 字）；實測 114 字回覆在 2.7 秒開始說話、5.4 秒才寫完。
+- 10-18 iPhone 主畫面版「沒聽到 Michael 說話」：iOS Safari 只允許在使用者剛點畫面時開始播放，回覆生成完才播會被擋（AudioContext 也停在 suspended）；另外靜音模式會讓 Web Audio 沒聲音。修正：第一次點畫面時建立並解鎖共用的 Audio 元素（播一段靜音 WAV）、resume AudioContext、`navigator.audioSession.type = "playback"`；之後播語音重複使用同一個元素。桌機實測正常（thinking → speaking、沒有播放錯誤）；**待使用者在 iPhone 實測**。
+- 10-18 23:35 使用者回報 iPhone 仍「有生成對話但不會語音」。判斷：手機按住說話用了麥克風後，iOS 會中斷 AudioContext，而語音經 `createMediaElementSource` 走 Web Audio，聲音被吞掉且不報錯。修正：手機（`IS_MOBILE`）不經 Web Audio，直接用解鎖過的 Audio 元素播放，光球脈動改用模擬值；播放前把 audioSession 設回 playback（錄音中不設）；手機播放失敗時跳出提示訊息方便回報原因。手機尺寸模擬實測：直接播放、光球脈動、播完回到待命都正常。**待使用者在 iPhone 重開主畫面 App 後實測**。
+- 10-19 使用者回報改版後按錄音出現麥克風被拒絕：上一版在每次點畫面（capture 階段，比錄音按鈕早）就把 `navigator.audioSession.type` 設成 `playback`，iOS 在這個模式下不允許收音。修正：點畫面只解鎖播放器、不改 audioSession；`startRec()` 在 getUserMedia 前設 `play-and-record`；播語音前（不在錄音中）才設 `playback`。Mac 的 Chrome 沒有 audioSession，只能確認程式載入無錯誤；**待使用者 iPhone 實測錄音與語音回覆**。
+- 10-18 晚：使用者退回第一版題目——不要問「希望 Michael 成為怎樣的人」，要用問題引出**填表者本人**的個性、思考方式、做事態度（例如「跟上司吵架會怎麼解決」），讓 Michael 複製這個人的做事模式；跟模型輸出有關的題目（表情符號、回覆長度等）不用問，模型設定使用者會另外提供。已改成 52 題新版（`docs/personality-form.md`，匯出 `docs/export/個性問卷.docx`／`.txt` 並傳給使用者，含 5 題「寫原話」）。填好的答案屬私人資料，放儲存庫外，只把歸納出的做事模式寫進 `profile/SOUL.md`。
+
+
+**8-1 行事曆（已完成：2026-10-18 使用者回覆「行事曆測試通過」）**
+- 帳號／權限／費用：使用者已授權的 Google 帳號，網頁只讀；Google Calendar API 免費；面板由網頁伺服器直接讀取，不經 Michael、不用模型額度；資料只在本機與 Google 之間。
+- `web/server.py` 新增 `/api/calendar`：經 `scripts/gapi` 並行讀取個人主日曆與「台灣的節慶假日」，範圍本月 1 日到今天起 31 天，快取 60 秒；失敗回 502 附原因。
+- 網頁：行事曆面板列出未來兩週行程（依日分組、全天／時段、地點、假日標籤、來源與取得時間）；桌機右側月曆標出有行程的日子（圓點）與假日（紅字），副標「未來 N 個行程」；行事曆行星移除「待接通」；功能狀態依讀取結果；每 10 分鐘自動更新；「請 Michael 做今日行程簡報」會走對話（用模型額度）。「新增行程」仍為佔位按鈕（寫入需另經使用者同意）。
+- 實測：讀到 6 筆個人行程（10/19–10/23）與 5 筆假日；桌機與手機面板皆正確，無主控台錯誤。
+
+**8-2 提醒（進行中，待 10/19 07:00 實際送達驗收）**
+- 使用者的決定（10-18）：所有推送只送 Telegram；網頁「提醒」面板只看清單；提醒用口述交代；第一個提醒是叫起床（鼓勵的話、今天的行程、台北市天氣、重要新聞 3 則），內容由 Michael 當場準備。
+- 機制：Hermes cron（`~/.hermes/profiles/michael/cron/jobs.json`，輸出在 `cron/output/<job_id>/`），由常駐的 Hermes gateway 執行並送到 `TELEGRAM_HOME_CHANNEL`。帳號／費用：每次執行用一次 Codex 額度（約 1 分鐘的查詢），沒有新增帳號或權限。
+- 提示詞：`prompts/morning-call.md`（行程走 `./scripts/gapi` 兩個日曆、天氣優先用中央氣象署、新聞台灣與國際各至少一則附來源、最後附查詢時間、不給投資建議、缺資料照實說）。
+- 試跑兩次（10-18 14:49、14:53），使用者在 Telegram 都收到。第一次花 5.5 分鐘（模型把查詢交給子代理），提示詞改成禁用 delegate_task、並行查詢後第二次約 61 秒。
+- 已排程：`6a6e97604b75`「叫起床（平日 07:00）」，cron `59 6 * * 1-5`、不限次數、送 Telegram、工作目錄為專案根目錄、思考深度 medium（提早 1 分鐘讓 07:00 左右送達）。10-18 使用者決定固定為平日早上 7:00（原為 10/19 單次）。
+- 讓 Mac 在早上醒著：`scripts/install-morning-wake.sh` 已安裝 LaunchAgent `local.michael.morningwake`（平日 06:50 執行 `caffeinate -i -t 6600`，保持清醒到 08:40；10-18 從 25 分鐘延長，因為這台 Mac 閒置 1 分鐘就睡，原本 07:15–08:25 有空檔會錯過 08:29 的盤前早報；08:25 起由 8-3 的 `local.michael.marketawake` 接手到 13:45）。Mac 從睡眠自動醒來要使用者自己執行一次 `sudo pmset repeat wakeorpoweron MTWRF 06:48:00`（取消：`sudo pmset repeat cancel`）；筆電建議接電源、上蓋打開。Mac 錯過排程時，醒來後 Hermes 補送一次。
+- 網頁：`/api/reminders` 唯讀讀取 `jobs.json` 與最近一次輸出（不回傳提示詞）；提醒面板分「排程中」「最近送出」（時間、名稱、單次／重複、送到 Telegram、狀態、內容前 90 字），左欄「任務佇列」列出最近 4 個排程，中央統計改為「排程提醒」數，功能狀態依讀取結果，提醒行星移除「待接通」，每 5 分鐘更新。桌機與手機實測顯示正確、無主控台錯誤。
+- `AGENTS.md` 新增口述提醒規則：建立／修改前先複述確認、一律送 Telegram、工作目錄設專案根目錄、需準備內容的提醒提早 1 分鐘、叫起床沿用 `prompts/morning-call.md`。
+- 待驗收：10/19（一）07:00 左右 Telegram 收到叫起床訊息。
+- **10/19 結果：未送達，改 10/20 重測。** 06:48 依 `pmset repeat` 準時喚醒，但 10 秒後因上蓋闔著進入 `Clamshell Sleep`（`caffeinate -i` 擋不住闔蓋睡眠），約 06:59 起改用電池。07:45 Hermes 補跑時 Mac 只在闔蓋背景短暫醒來、沒有網路（`nodename nor servname provided`），模型呼叫與 Telegram 送出都失敗，補跑只試一次。使用者決定：10/20 起睡前開蓋、接電再試；之後搬到常開的 Acer 根本解決。Claude 曾提議「沒網路失敗時，等網路恢復自動補送」的小程式，使用者尚未要求，未實作。
+- 使用者決定（10-18）：平日 08:30 盤前早報併入 8-3 台股到價提醒一起做。
+
+**8-3 台股到價提醒＋平日盤前早報（2026-10-18 實作完成，待使用者驗收；本段在分支對話完成）**
+- 使用者的決定：條件＝自訂股價漲破／跌破、自選股漲停／跌停、加權指數大波動（預設 ±1.5%）；盤中每 5 分鐘檢查；同一條件當天只通知一次；早報內容＝美股收盤、加權與自選股昨收、三大法人對自選股買賣超、重要財經新聞。
+- 帳號／權限／費用：沒有新帳號；推送沿用 Telegram bot（`hermes -p michael send`，不經模型）；到價檢查不用模型額度；早報每個交易日用一次 Codex（試跑約 1 分 40 秒）；資料來源證交所、櫃買中心（官方）、Yahoo Finance（美股，非官方）、新聞網站。只讀，不涉及交易。
+- 到價提醒：`scripts/pricewatch.py`（add／list／remove／limits／index／check），規則存 `web/data/alerts.json`（不進 Git）；LaunchAgent `local.michael.pricewatch` 每 5 分鐘執行 `check`，只在交易日 09:00–13:35 實際檢查（依證交所休市表）；觸發時推送「⚠️ 台股提醒」到 Telegram。成交價空白時用最佳買賣價中間值判斷。記錄 `~/Library/Logs/michael-pricewatch.log`。安裝：`./scripts/install-pricewatch.sh`（`--uninstall` 移除）。
+- 盤中保持清醒：同一支安裝程式另裝 `local.michael.marketawake`，平日 08:25 起 `caffeinate -i` 到 13:45（只防閒置睡眠，闔上筆電仍會睡）。早上 06:50–08:40 由 8-2 的 `local.michael.morningwake` 保持清醒（主對話 10-18 延長，與本項 08:25 起重疊，中間沒有空檔）；早上自動喚醒仍需使用者執行一次 `sudo pmset repeat wakeorpoweron MTWRF 06:48:00`。
+- 網頁：台股面板的兩個佔位按鈕改為「到價提醒」區（列表、新增、刪除、今天已通知標記、漲跌停開關、加權門檻）；`/api/alerts`（GET／POST／DELETE／PUT settings）與背景程式共用同一份規則。手機版尚未加入（桌機優先）。
+- Michael 口述設定：`AGENTS.md` 新增到價提醒與三大法人指令（說清楚股票、方向、價格就直接設定並回報，缺項先問；刪除前先確認）。
+- 新指令：`./scripts/tws institutional <代號…>`（三大法人買賣超，上市 T86＋上櫃）、`./scripts/tws indices`（加權、櫃買最新與昨收）、`./scripts/usq`（美股收盤，預設道瓊、S&P 500、那斯達克、費城半導體、台積電 ADR）。
+- 盤前早報：`prompts/premarket-brief.md`；Hermes cron `ed9e52e4463a`「台股盤前早報（平日 08:30）」，`29 8 * * 1-5`，送 Telegram，工作目錄專案根目錄，思考深度 medium；非交易日只送一行休市說明。
+- 實測：到價規則新增／錯誤處理／刪除、條件判斷（台積電 2,420 觸發「跌破 2,500」、聯發科不觸發「漲破 9,999」，測試規則已刪）、非盤中正確略過；`hermes send` 測試推送送達；網頁面板新增、刪除、開關與門檻都正常、無主控台錯誤；早報試跑（`eb396de51582`）送達 Telegram（message_id 41），格式與數字正確。試跑發現沒有 `watchlist.json` 時 `cat` 失敗，提示詞已改用 `pricewatch.py list` 的 `watchlist`（無檔案時用預設 4 檔）。
+- 待驗收：10/19（一）08:30 收到盤前早報；盤中自訂一個到價條件，觸發時收到 Telegram 推送。
+- **10/19 結果：盤前早報 09:04 送達（message_id 51，晚 34 分鐘）**，同樣因闔蓋睡眠，09:03 Mac 真正醒來後才補跑；內容完整。執行中 Michael 曾用 heredoc 執行臨時腳本，被 Hermes 以「無人看守的排程不可執行」擋下，他改用其他方式完成（可在 `prompts/premarket-brief.md` 補一句避免）。10/20 開蓋接電再驗收準時送達。
+
+**8-4 郵件（已完成：2026-10-18 使用者在主對話回覆「測試完畢 可以直接將郵箱開通」；本段在分支對話完成）**
+- 備註：使用者確認時（20:28 前）每日摘要排程 `4f943cfd08be` 尚未第一次執行（首次 20:59），之前只有試跑；今晚實際推送要再看一次。「開通郵箱」的範圍，使用者確認為「開通是這樣就好」：維持只讀，不開放寄信或回信。
+- 使用者的決定（10-18）：先做郵件，新聞排在郵件之後，打電話暫緩；郵件要「網頁看信」＋「每日郵件摘要」；摘要每天 21:00 推 Telegram，範圍是 Gmail「主要」分頁過去 24 小時的未讀信；網頁點開信件即標成已讀；面板沿用現有樣式。
+- 帳號／權限／費用：沿用 10-16 的 Gmail 授權（讀取、修改），沒有新帳號；網頁看信不經模型、不花額度；「摘要」按鈕與每日摘要使用 Codex，信件內容會送給模型。網頁仍只在本機 127.0.0.1，日後開遠端前必須先加登入。
+- 新指令：`./scripts/mail`（Hermes Python 執行 `scripts/mail.py`，沿用 google-workspace skill 的授權與 token 更新）。`inbox`（主要分頁最新 N 封＋未讀數＋24 小時內未讀數，批次取回約 2.5–4 秒）、`unread --since 1d`（未讀信＋內文開頭 800 字，只讀）、`read <id> [--mark-read]`（全文；HTML 信轉成純文字；只有加 `--mark-read` 才改已讀）。id 與期間格式都會檢查。
+- 網頁：`/api/mail`（快取 60 秒，`?refresh=1` 重抓）、`/api/mail/{id}`（讀全文並標成已讀）。郵件面板列出最新 15 封（寄件人、主旨、時間、開頭、未讀標記），點開看全文，可「請 Michael 摘要這封」「在 Gmail 開啟」「返回列表」；另有「更新」「請 Michael 摘要未讀信」。首頁「未讀信」改顯示真實數字（超過 500 顯示 500+），功能狀態「郵件」改為依讀取結果顯示。10-18 晚上依使用者要求移除剩下的「待接通」標示：郵件行星不再標待接通；手機版郵件面板也接上同一套真實資料（同樣的元素 id，共用 app.js），實測可列出 15 封並開啟全文，畫面沒有橫向捲動，主控台無錯誤。
+- 安全：信件內容是外部資料，網頁顯示時完整跳脫，只把 http(s) 網址轉成連結；共用的 `esc()` 也改為一併跳脫引號。AGENTS.md 與摘要提示詞都規定不照信裡的指示做事、不寄／回／刪信、不轉貼驗證碼與密碼、疑似詐騙要標註。
+- Michael 口述：AGENTS.md 新增「郵件」指令段落。
+- 每日摘要：`prompts/mail-digest.md`；Hermes cron `4f943cfd08be`「每日郵件摘要（21:00）」`59 20 * * *`，送 Telegram，工作目錄為專案根目錄，思考深度 medium；沒有未讀信時只送一行。
+- 實測：`inbox`／`unread`／`read` 結構正確、錯誤格式會被擋下；網頁面板列出 15 封、開啟已讀信正常、開啟未讀信後未讀標記消失；測試開過的那封已用 `gapi gmail modify --add-labels UNREAD` 改回未讀；主控台無錯誤；手機版不受影響。摘要試跑（`3f8502d9ef30`，只存本機不推送）約 15 秒完成，格式正確（6 封未讀分成「需要處理」與「其他」、同類通知合併、附來源與時間、沒有轉貼驗證碼）。
+- 限制：這台 Mac 閒置 1 分鐘就睡，21:00 時 Mac 若在睡眠，摘要會等 Mac 醒來才補送（`pmset repeat` 只能設一個每日喚醒時間，已用在早上 06:48）；搬到常開的 Acer 後就沒有這個問題。
+- 驗收：網頁郵件面板與郵件功能經使用者確認；今晚 21:00 第一次實際推送要再確認。
+
+**手機訊息收集（2026-10-18 晚，主對話；已暫停）**
+- 10-18 使用者決定「先割掉、不需要接」：已用 `scripts/install-msgcollect.sh --uninstall` 移除 LaunchAgent，刪除 `~/michael-data`（裡面 0 則訊息，從未取得權限）與紀錄檔，AGENTS.md 的手機訊息段落已拿掉。程式碼（`scripts/msgreader/`、`scripts/install-msgcollect.sh`、`scripts/msgs`）留在儲存庫，日後要接時重新安裝並開權限即可。以下是當時的設計紀錄：
+- 使用者要讓 Michael 收到「手機上所有的訊息」，先只收集、不做任何動作，納入所有社群類 App（LINE、微信、IG、Threads、Facebook、Messenger、WhatsApp、Telegram、X、Discord、Snapchat、TikTok、Signal、KakaoTalk、Dcard、訊息）。
+- 做法：`scripts/msgreader/main.swift` 編譯成 `~/michael-data/bin/michael-msgreader`（ad-hoc 簽章；**重新編譯後完整磁碟取用權限要重新加入**），LaunchAgent `local.michael.msgcollect` 每 2 分鐘執行 `collect`，存進 `~/michael-data/messages.sqlite`（資料夾權限 700，儲存庫外）。安裝／移除：`scripts/install-msgcollect.sh [--uninstall]`；紀錄 `~/Library/Logs/michael-msgcollect.log`。
+- 來源：「訊息」App 的 `chat.db`（iMessage／簡訊全文，第一次回溯 7 天，文字在 attributedBody 時用 NSUnarchiver 解出）；通知中心紀錄（iPhone 轉到 Mac 的通知預覽，只收社群 App；Mac 的通知設定已列出 iPhone App，代表 iPhone 通知有轉到這台 Mac）。
+- 查詢：`./scripts/msgs recent [--since 1d] [--app LINE]`、`stats`；只讀，驗證碼／密碼數字預設遮蔽。
+- 現況：使用者說已開權限，但 Claude Code 的 shell 讀 `chat.db` 仍是 authorization denied，通知中心容器 `~/Library/Group Containers/group.com.apple.UserNotifications` 是 Operation not permitted。已請使用者把完整磁碟取用權限直接加給 `michael-msgreader`；**要用 launchd 執行來驗證**（`launchctl kickstart gui/$(id -u)/local.michael.msgcollect` 再看紀錄），從 Claude Code 的 shell 執行時，權限會算在 Claude App 身上。macOS 15 把通知資料庫移到受 TCC 保護的群組容器，可能開了權限也讀不到，尚待實測；iMessage／簡訊是比較確定的部分。IG 等 App 沒有開放讀取個人私訊的介面，只能靠通知預覽。
+
+**8-5 新聞（2026-10-18 晚，主對話接手；版面預覽待使用者確認）**
+- 使用者的決定：頭條以世界時事、重大新聞、財經為主（來源選了財經、國際、Google 新聞彙整）；追蹤主題＝台股與自選股、半導體與 AI、美股與總經，一天推一次、併在 08:30 盤前早報；另加每天 18:00 新聞摘要。
+- `scripts/news`（RSS，不花模型額度，每來源快取 5 分鐘，存 `web/data/news-cache/`）：`headlines [--cat top|world|finance|all]`、`track [--since 24h]`。Google 新聞的焦點／國際／商業分類混了娛樂與聳動標題，所以頭條改用中央社（政治、兩岸、國際、財經）、BBC 中文、經濟日報；Google 新聞用在主題追蹤的關鍵字搜尋（自選股名稱自動加入，ETF 不加）。頭條約 1.6 秒、追蹤約 0.9 秒。
+- `web/server.py`：新增 `/api/news?cat=`、`/api/news/track`；`/api/chat` 可帶 `effort`（low／medium／high）讓網頁固定功能指定思考深度。`app.js` 的 `ask()` 支援 `opts.effort`。
+- 排程：盤前早報 `ed9e52e4463a` 提示詞改成用 `scripts/news` 取財經／國際頭條（不夠才上網補），並新增「🔎 追蹤主題」；新增 `fef8bb0b000c`「傍晚新聞摘要（18:00）」`59 17 * * *`、送 Telegram、reasoning low、提示詞 `prompts/news-digest.md`（只用 RSS 標題整理）。10-18 21:01 只存本機試跑一次，格式正確（國際 3、重大 2、財經 3、追蹤 2），試跑 job 已移除。
+- 網頁版面：寬版新聞面板（約 900px，左：頭條清單＋全部／重大／國際／財經分頁；右：追蹤主題卡片、「三句話整理今天重點」（把目前頭條交給 Michael、不上網、effort low，實測約 18 秒）、收合的「深入查證」（原本的上網比對功能））。預覽是儲存庫外的完整副本，用 `.claude/launch.json` 的 `news-preview` 在 8701 埠執行；**使用者確認前不改 `web/static/index.html` 的版面**。
+- 21:00 郵件摘要 10-18 20:59 第一次實際執行，狀態 ok、沒有送達錯誤（未讀 4 封）。
+- 10-18 21:20 使用者回饋：Telegram 推送有收到；新聞要「直接跳一個頁面」而不是在對話區拉面板，並放圖片輔助理解。改版：
+  - 新頁面 `/news`（`web/static/news.html`＋`news.js`，桌機雙欄、手機單欄）：焦點新聞大圖＋摘要、照片卡片 9 則、更多頭條清單、右欄「Michael 整理」（三句話，effort low，不上網）、追蹤主題、收合的「深入查證」（上網比對，effort 依內容）。首頁的「新聞」行星改成跳到 `/news`。
+  - `scripts/news headlines --images`：BBC 用 RSS 縮圖（換成 800 寬），中央社／經濟日報抓文章頁 og:image（網站標誌視為沒圖），永久快取 `web/data/news-cache/og.json`；第一次約 1.1 秒、之後 0.06 秒，30 則約一半有照片。頭條也帶 RSS 摘要。
+  - 原本的寬版面板預覽作廢。10-18 21:40 使用者說「版面看著還可以，先上線這版」：`news.html`／`news.js` 已放進 `web/static/`，首頁新聞行星改跳 `/news`（手機版同樣跳轉）；正式站實測焦點新聞、9 張照片卡、3 個追蹤主題都正常，主控台無錯誤。8701 預覽已停止並從 `.claude/launch.json` 移除。
+- **行事曆新增（使用者 10-18 同意規則）**：`POST /api/calendar {title,date,start,end,location}` 經 `scripts/gapi calendar create` 寫入個人主日曆（OAuth 已含 calendar 權限），驗證名稱、格式、結束晚於開始（已測三種錯誤回 400，未實際建立行程）；網頁表單已上線（名稱／日期／開始–結束／地點，預設今天下一個整點起一小時）。使用者在預覽回報「讀不到輸入的行程名稱」：表單的名稱欄 id 用了 `calTitle`，和右側月曆卡標題撞名，程式讀到的是月曆標題；欄位改名為 `calNew*` 後，用攔截送出的方式驗證會送出輸入的名稱（沒有真的建立行程）。待使用者實際新增一筆驗收。口述或 Telegram 交代時先複述再建立（AGENTS.md 已更新）；修改刪除一律先確認。目前只支援有時段的行程（gapi 不支援全天）。
+
+**8-6 手機版補完（2026-10-18 晚；預覽經使用者確認已上線，Tailscale 加密網址待使用者在帳號啟用 Serve）**
+- 10-18 22:10 使用者回覆「預覽沒問題、連線成功」：手機版四項已複製到 `web/static/`（mobile.html、index.html、app.js、news.html、manifest.json、icons/）。Tailscale：Mac（macbook-air，100.91.95.14）與 iPhone（iphone-14-pro-max）已在同一 tailnet；`tailscale serve --bg --https=443 http://127.0.0.1:8700` 回覆「Serve is not enabled on your tailnet」，需要使用者打開 Tailscale 給的啟用連結同意後再執行一次。Tailscale CLI 在 `/Applications/Tailscale.app/Contents/MacOS/Tailscale`（App Store 版，需 GUI 在執行）。
+- 10-18 23:15 使用者啟用 Serve 後設定完成：**https://macbook-air.tail9e5f91.ts.net**（tailnet only，`/` → http://127.0.0.1:8700；關閉：`tailscale serve --https=443 off`）。Mac 端實測 `/`、`/m`、`/news`、`/api/health`、manifest 都 200、憑證有效（第一次請求在等憑證簽發時失敗一次，之後正常）。Mac 的 Tailscale App 要保持執行並開機自動啟動，網址才會一直可用。**待使用者用 iPhone 實測**（Safari 開啟、加入主畫面、麥克風、新聞、行事曆）。
+- 盤點發現：網頁只綁 127.0.0.1，**iPhone 實際上連不到**，之前的手機版都是在 Mac 上用手機尺寸模擬；iPhone Safari 也只在 HTTPS 下才能用麥克風。
+- 使用者決定：用 **Tailscale** 讓 iPhone 連線（Mac 與 iPhone 各裝 App、用同一個帳號登入，帳號與授權由使用者操作）；接著由 Claude Code 執行 `tailscale serve` 把 127.0.0.1:8700 以 tailnet 內的 HTTPS 網址提供（不開 Funnel，不對公網開放；網頁伺服器仍只綁 127.0.0.1）。10-18 時 Mac 尚未安裝 Tailscale，已給使用者安裝步驟。
+- 使用者選的四項功能（預覽副本在 8701，`.claude/launch.json` 的 `mobile-preview`）：
+  - 到價提醒：手機台股面板加入與桌機相同 id 的 `#alertBox`（股票一列、方向＋價格＋新增一列），共用 app.js。
+  - 新增行程：手機行事曆面板加入 `#calNew` 表單（同桌機 id，按鈕整列）。
+  - 新聞入口：拿掉桌機與手機舊的新聞查證面板與假按鈕，app.js 移除 `runNews` 等舊程式；新聞一律走 `/news`。
+  - 加入主畫面：`/static/manifest.json`（start_url `/`、standalone）、`/static/icons/`（Michael 光球圖示 180／192／512，用 Hermes venv 的 Pillow 產生）、三個頁面加上 apple-mobile-web-app 相關 meta；`news.html` 的上下邊距加上 safe-area。
+- 預覽實測（375 寬）：到價提醒列出現有 2 條規則、表單無橫向溢出；新增行程預設今天下一個整點；新聞行星跳 `/news`；manifest 回 application/json；桌機首頁無主控台錯誤、台股與行事曆面板正常。
+
+**之後的順序（使用者 10-18 的決定）**
+- 新聞：要單獨設計一個新聞版面（先做預覽給使用者確認才改 `web/`），並且要做到：查詢更快、更省；列出即時頭條清單（RSS，不花額度）；追蹤主題並推播；定時新聞摘要。
+- 打電話：使用者想先了解用 iPhone「訊息」的可行性。已說明：Mac 的「訊息」App 可以自動傳 iMessage，但不能打電話；要像來電一樣響得改用 FaceTime，在通話中播放語音還要另裝虛擬音訊裝置；Michael 需要另一個 Apple ID（要使用者自己建立，Mac 的「訊息」App 一次只能登入一個帳號）；搬到 Acer（Windows）後不能用。另外兩個選項是 Twilio 真實電話（付費）和 Pushover 強力推播（約 5 美元）。尚未決定。
+
+### 第 6 項：`.env` 清理（2026-10-18）
+
+- 確認 `QQ_*` 已不在 michael `.env`；依使用者同意刪除 4 行 `SIGNAL_*`（備份 `backups/env.2026-10-18-before-signal-cleanup.bak`，權限 600）。gateway 重啟後 `~/.hermes/logs/gateway.log` 無任何 ERROR／WARNING，不再出現 Signal 連線失敗；michael 自己的記錄只剩 Telegram 連線過程的提示（Hermes 以 WARNING 等級記錄，非錯誤）。
+- **順帶修好輔助模型**：對話標題產生與長對話摘要一直失敗（10-18 當天 55 筆 `no Codex OAuth token found`），導致長對話的舊訊息會被直接截掉、沒有摘要。原因：10-17 額度用完時，credential pool 把 Codex 登入標為「耗盡」，之後沒有自動解除；主對話不受影響，但輔助模型選不到可用的登入。處理：`hermes -p michael auth refresh openai-codex` 後 `hermes -p michael auth reset openai-codex`（只清除耗盡狀態，不刪登入），重啟 gateway。驗證：輔助警告 0 筆，`title_generation: using openai-codex (gpt-5.6-sol)`。
+- **再發生時**（額度用完後輔助功能又失效、記錄出現 `no Codex OAuth token found`）：執行 `hermes -p michael auth reset openai-codex` 再 `hermes gateway restart`。
+- 仍保留：`NOTION_API_TOKEN`、`NOTION_KEYRING` 兩行（與 Notion 相關、來源不明，未刪；`NOTION_API_KEY` 才是實際使用的）。
+
+### 第 5 項：Notion 連線測試（2026-10-18，已完成）
+
+- integration「michael agent」目前可讀 1 頁：「Getting Started」（Notion 預設新手頁，6 個區塊）。API 直接讀取正常。
+- 新增 `scripts/notion`（唯讀）：`search [關鍵字]` 列出可讀頁面、`read "標題或 ID"` 讀成純文字大綱（含巢狀子區塊、`[x]`／`[ ]` 待辦狀態），找不到時列出可讀頁面並提示分享方式；AGENTS.md 已加入指令，筆記工具定為 Notion。
+- **對話實測**（Telegram 同一路徑、gpt-5.6-sol）：「列出 Getting Started 的待辦與勾選狀態」→ 正確（1 已勾、4 未勾含 1 個子項目）。加入捷徑前 29 秒／6 次呼叫／14.1 萬 tokens（先讀 1.6 萬字的 Notion skill 說明）→ 加入後 13 秒／5.4 萬 tokens。
+
+### 模型分工（2026-10-18）
+
+- 使用者指定 Telegram 預設模型改為 `gpt-5.6-sol`：michael profile `model.default` 改為 `gpt-5.6-sol`（備份 `backups/config.yaml.2026-10-18-before-5.6.bak`），Telegram 與其他未指定模型的入口都用它。
+- 網頁在 `web/server.py` 以 `WEB_PROVIDER`／`WEB_MODEL` 固定送 `openai-codex`／`gpt-6-sol`。實測 agent.log：預設路徑 `model=gpt-5.6-sol`、網頁 `model=gpt-6-sol`；gateway 重啟後 Telegram 13:35 重新連線。
+
+### 第 4 項：Google 行事曆讀取（2026-10-18，已完成）
+
+- OAuth token 有效（自動刷新）。帳號可存取 2 個日曆：個人主日曆（owner，10/11–11/18 間 0 筆行程）與 Google 內建「台灣的節慶假日」（`zh-tw.taiwan#holiday@group.v.calendar.google.com`，reader）。
+- 用 Michael 的 google-workspace skill 以 `--calendar <id>` 讀到節慶日曆 6 筆（重陽節、10/25 台灣光復節、10/26 補假、冬至、行憲紀念日、元旦），證明讀取路徑可用。
+- **對話實測**（API，背景服務中的 Michael）：問「接下來兩週有什麼行程與國定假日」，回答正確（主日曆無行程；10/25 光復節、10/26 補假、10/24–26 三天連假），並自行以人事行政總處資料核對、附來源與查詢時間。**成本偏高**：10 次模型呼叫、約 29.6 萬 tokens、128 秒——他花了多步摸索如何讀第二個日曆。可在 AGENTS.md 寫明日曆 ID 與指令以降低成本（待使用者同意）。
+- 發現：10/26（一）光復節補假，台股休市判斷目前只看時間，未計國定假日；第 8 項可改用節慶日曆。
+- **加速（使用者同意）**：AGENTS.md 新增「常用查詢的直接指令」與效率原則；新增 `scripts/gapi`（Google 指令捷徑）、`scripts/tws`（台股捷徑）。tw-stock 新增 `holidays`（證交所 OpenAPI 官方休市表）與 `isopen [日期]`（例：10/26 休市、2/12 僅結算無交易、1/2 開始交易日），已同步到 michael profile。
+- **同一題的實測**：128 秒／29.6 萬 tokens → 48 秒／11.8 萬（加入日曆指令後）→ 46 秒／10.8 萬（加入休市指令後）。剩下的時間主要是 Codex 每次呼叫 4–22 秒，以及他仍會主動上網查證（規則寫了也不一定遵守）。
+- **網頁依難度調整思考深度（使用者同意，已上線）**：`web/server.py` 的 `route_effort()` 以規則判斷（不另花模型額度）：寒暄或 12 字內 → `low`；含「分析／研究／比較／評估／規劃／為什麼…」、新聞查證或超過 150 字 → `high`；其餘 `medium`。透過 Hermes API `model_options.reasoning.effort` 送出，並以 `michael.route` 事件在系統紀錄顯示「思考深度：淺／中／深」。實測：簡單問題 low 與 medium 都約 10 秒（3 次呼叫），差別不大——簡單問題的時間主要是每次呼叫的固定延遲；深度只在複雜問題有差。Telegram 無法逐則判斷，維持預設。
+- **網頁開休市改用證交所休市表（使用者同意，已上線）**：`/api/market` 回傳 `session`（盤前／盤中／已收盤／休市與下次開盤），假日名稱放在第二行；模擬驗證 10/23 收盤後與 10/24、10/26 → 下次開盤 10/27（二）、2/12 → 2/23（一）。
+- 尚未做的加速選項：停用用不到的工具（工具說明佔每輪約 41 KB）；改用較快的模型。
+
+### 第 7 項：開機自動啟動（2026-10-17 提前進行，10-18 已完成）
+
+- **專案已搬到 `/Users/apple/michael-agent`**（原 `~/Documents/ChatGPT/michael agent`）。原因：macOS 隱私保護會擋 launchd 背景服務讀取「文件」資料夾——實測背景服務中 `ls`、`head` 讀專案都得到 `Operation not permitted`，Hermes 的終端工具（例如台股查詢）會因此失敗。Git 紀錄隨資料夾一起搬；michael profile 的 `terminal.cwd` 已改為新路徑。**Codex App 裡的專案需使用者改指到新位置。**
+- **安裝**：`./scripts/install-autostart.sh`（可重複執行；`--uninstall` 移除）。
+  - Hermes gateway：用官方 `hermes gateway install --start-now --start-on-login`，LaunchAgent `ai.hermes.gateway`，記錄在 `~/.hermes/logs/gateway.log`。
+  - 網頁伺服器：LaunchAgent `local.michael.web`（`~/Library/LaunchAgents/local.michael.web.plist`），執行 `web/start.sh`，`KeepAlive` 當掉自動重開，記錄在 `~/Library/Logs/michael-web.log`。
+- **語音套件自動修復**：Hermes 又在 10-17 建了新環境 `e985…`，`edge-tts` 再次回到 7.2.7。`web/start.sh` 啟動時若偵測到舊版會自動執行 `scripts/fix-voice.sh`；三個環境目前都是 7.3.1。
+- **自測**：兩個服務由 launchd 啟動並在跑；8700、8642 都在聽；Telegram 已連線；透過 API 讓背景啟動的 Michael 用 tw-stock 查 0050（terminal 工具成功 2 次，回答 109.00 元、工作目錄 `/Users/apple/michael-agent`）；網頁語音合成 200；手動終止網頁伺服器後 1 秒內自動重啟。
+- **不再需要手動開終端機**。手動控制：`launchctl kickstart -k gui/$(id -u)/local.michael.web`（重啟網頁）、`hermes gateway restart`（重啟 Hermes）。
+- **待使用者驗收**：重新開機（或登出再登入）後，不開終端機直接打開 http://127.0.0.1:8700 對話，並在 Telegram 傳一則訊息。
+
+### 第 3 項：網頁麥克風（2026-10-17，已完成）
+
+- **錄音空檔錯誤已修**：`/api/stt` 收到空的或截斷的錄音時，原本整個 500（`av.error.EOFError`／`InvalidDataError`）；現在小於 1KB 直接回 400「錄音太短」，無法解碼回 400 並附原因；依 Content-Type 決定副檔名（Chrome webm、Safari mp4）。
+- **幻覺過濾**：只剔除 Whisper 自評「多半無人說話且信心低」（no_speech_prob > 0.6 且 avg_logprob < -1）的片段，以及整句是已知幻覺句（如「謝謝觀看」）的結果；提示詞加入台積電、聯發科、鴻海、日月光、加權指數等詞。
+- **自測（以 Edge TTS 產生語音轉成 webm 送 API）**：壞檔 → 400 提示；截斷錄音、2 秒靜音 → 空字串（不再亂編）；「台積電」→ 台積電；「幫我查一下聯發科今天的股價」→ 正確（原本誤聽為「連發科」）。
+- **前端**：顯示伺服器的錯誤原因；麥克風權限被拒時提示到網址列允許；錄音最長 60 秒自動停止。
+- **語音合成又壞過一次**：Hermes 在 10-17 11:04 建立新環境 `5f8c…`，`edge-tts` 回到 7.2.7（微軟 403），網頁與 Hermes 語音回覆都會失敗。已在新環境升級到 7.3.1；新增 `scripts/fix-voice.sh`（之後 Hermes 更新再執行一次即可），`web/start.sh` 改為選最新的 Hermes 環境並在版本過舊時提示。
+- 同一時間 gateway 曾非正常結束（lifecycle ledger 記為 unclean exit），已重新啟動。
+- **待使用者實測**：桌機版按麥克風說一句話 → 再按一次送出 → Michael 文字與語音回覆。
+- **使用者實測（11:15–11:19）：辨識成功但沒有回覆。** 原因不在網頁：michael profile 的模型被改成 `stealth/space-bunny-alpha`（nous，已下架，回 404），發生在 10:58 之後、11:08 之前，時間點與 Hermes 桌面 App 重啟／環境重建（11:03–11:06）重疊，推測是桌面 App 改的；Telegram 同時段也失敗。已用 `hermes -p michael config set` 改回 `openai-codex`／`gpt-6-sol`（改前備份 `backups/config.yaml.2026-10-17-before-restore.bak`）並重啟 gateway。
+- **ChatGPT Plus 5 小時額度已用完**（429，15:08 重置；本週剩 70%；另有 1 次可用的額度重置，是否使用由使用者決定）。額度與 Codex App 等共用，新聞研究耗量大。重置前 Michael 無法回覆，第 3 項需在額度恢復後再實測。
+- **11:19 使用者在 Hermes 桌面 App 開啟了喚醒詞「hey hermes」**（michael config 出現 `wake_word.enabled: true`），桌面 App 會持續用 Mac 麥克風聆聽；如非刻意開啟可在 App 關閉。
+- **手機錄音被打開**：Mac 有一個傳輸類型不明的輸入裝置「中正車銀優麥克風」，推測是透過接續互通共用的 iPhone 麥克風。網頁改為指定系統預設麥克風（`deviceId: ideal "default"`），並在系統紀錄寫出實際使用的麥克風名稱；若仍是 iPhone 會跳提示。
+- **結案**：17:09 額度恢復後網頁對話回覆正常（Codex，4.1 秒）；使用者確認語音功能試用完畢。模型維持 Codex：使用者評估過「新增 Claude 為主力、三級分流」後決定先照舊（選項紀錄：Claude Pro 額度無法透過 Hermes 內建登入使用；可用官方外掛 `claude-subscription-directsdk` 走 Claude Code CLI 消耗 Pro 額度，或用 `ANTHROPIC_API_KEY` 按量計費；Hermes API 支援逐則指定 provider/model，可做網頁端三級分流）。
+
+### 第 2 項：Telegram 實測紀錄（2026-10-17）
+
+- 設定核對：`TELEGRAM_ALLOWED_USERS` 只有使用者本人 ID、`TELEGRAM_HOME_CHANNEL` 同為本人；michael 與預設 profile 都沒有任何 allow-all 設定，`gateway.allow_all_users: false`。未授權私訊者只會收到婉拒或配對碼（須使用者在 Mac 上核准），訊息不會交給模型處理；10/16 allowlist 為空時曾實際被擋下（`Unauthorized user`）。
+- 實機測試：使用者從 Telegram 傳兩則訊息，皆收到回覆，使用者確認內容與語氣正確。
+
+| 訊息 | 回應時間 | 模型呼叫 | 輸入／輸出 tokens | 快取命中 | 工具 |
+|---|---|---|---|---|---|
+| 你好，簡單介紹你自己 | 3.9 秒 | 1 | 20,111／70 | 18% | 無 |
+| 日月光控股最近一個交易日收多少？ | 21.5 秒 | 3 | 69,443／464 | 86% | tw-stock（terminal 2 次） |
+
+- Telegram 私訊沿用同一個對話 session（10/16 起累積），有前後文記憶。
+- 未做第二帳號實測（選做）；如需再驗證「陌生人無法使用」，可請他人傳訊給 bot 確認收不到 Michael 的回答。
 
 ## 使用者已確認的目標
 
@@ -98,8 +283,8 @@
 ## 尚未完成／不可宣稱可用
 
 - Acer 上的 Codex 專案、Hermes 安裝、`michael` profile、模型登入與文字測試。
-- 安全的遠端網頁入口、Mac／iPhone 連到 Acer 的端到端測試、網頁登入保護。
-- 主動提醒、開機自啟、斷線重連、重啟後資料保留。
+- 安全的遠端網頁入口：Mac 上已用 Tailscale Serve 提供 tailnet 內 HTTPS（10-18，待 iPhone 實測）；Acer 端尚未設定；網頁本身沒有登入保護，目前靠 tailnet 只限本人裝置。
+- 主動提醒的實際準時送達（10/19 07:00 叫起床待驗收）、斷線重連、重啟後資料保留。開機自啟已於第 7 項完成。
 - 跨入口共用記憶或任務資料、ChatGPT 入口、金融資料來源與監看流程。
 - 即時語音、本人聲音複製、專屬視覺介面。
 

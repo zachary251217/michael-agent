@@ -1,0 +1,5 @@
+#!/bin/sh
+# Michael 的 Gmail 捷徑（主要分頁；用最新的 Hermes Python，沿用 google-workspace skill 的授權）。
+# 例：./scripts/mail inbox　./scripts/mail unread --since 1d　./scripts/mail read <id>
+PY="$(ls -td "$HOME"/.hermes/installs/*/environments/*/venv 2>/dev/null | head -1)/bin/python"
+HERMES_HOME="$HOME/.hermes/profiles/michael" exec "$PY" "$(dirname "$0")/mail.py" "$@"

@@ -16,7 +16,7 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 
 ## 目前已核實的狀態
 
-- 這個資料夾已是 Codex 中獨立的 `michael agent` 專案。私人 GitHub 庫 `zachary251217/michael-agent` 已建立，但截至 2026-10-15 未確認有專案檔案上傳；Mac 本機 Git 沒有提交或遠端設定。Mac 與 Acer 之間尚未建立持續同步。
+- 專案位置：`/Users/apple/michael-agent`（2026-10-17 由 `~/Documents/ChatGPT/michael agent` 搬出，以便開機自動啟動；Codex App 需改指到新位置）。私人 GitHub 庫 `zachary251217/michael-agent` 已建立，但截至 2026-10-15 未確認有專案檔案上傳；Mac 本機 Git 沒有提交或遠端設定。Mac 與 Acer 之間尚未建立持續同步。
 - Mac 已安裝 Hermes Agent 穩定版 `v0.21.6+509.gf925b01`；這次沒有重裝。
 - 已建立獨立的 Hermes `michael` profile；既有 `ai-study` profile 未被改動。
 - 已在 `michael` profile 指向此專案資料夾，並寫入 Michael 的角色設定；`AGENTS.md` 保存其目標、階段與工作邊界。

@@ -33,6 +33,8 @@ metadata:
 python3 <本 skill 目錄>/scripts/tw_stock.py search 台積電
 python3 <本 skill 目錄>/scripts/tw_stock.py quote 2330 聯發科 6488
 python3 <本 skill 目錄>/scripts/tw_stock.py daily 0050
+python3 <本 skill 目錄>/scripts/tw_stock.py isopen 2026-10-26   # 某天是否開市（預設今天）
+python3 <本 skill 目錄>/scripts/tw_stock.py holidays            # 證交所公告的今年休市日期
 ```
 
 若系統 `python3` 版本過舊或不存在，改用 Hermes 自帶的 Python。
@@ -41,5 +43,5 @@ python3 <本 skill 目錄>/scripts/tw_stock.py daily 0050
 
 - 每次回報價格都要附上 `source` 與 `quote_time`／`fetched_at`（台灣時間）。
 - `last_trade` 為空代表尚未成交（盤前、暫停交易或冷門股），要明講，不可把參考價說成成交價。
-- 台股交易時間為週一至週五 09:00–13:30；非交易時間回報「最近一個交易日」的資料並說明。
+- 台股交易時間為週一至週五 09:00–13:30，國定假日與春節封關依證交所休市表（`isopen`／`holidays`）；非交易時間回報「最近一個交易日」的資料並說明。
 - 指令回傳 `error` 時，如實說明查詢失敗，不要自行推測價格。

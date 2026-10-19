@@ -1,0 +1,6 @@
+#!/bin/sh
+# 美股收盤捷徑（stocks skill，Yahoo Finance 非官方資料）。預設：道瓊、S&P 500、那斯達克、費城半導體、台積電 ADR。
+# 例：./scripts/usq　　./scripts/usq NVDA AAPL
+PY="$(ls -td "$HOME"/.hermes/installs/*/environments/*/venv 2>/dev/null | head -1)/bin/python"
+[ $# -eq 0 ] && set -- ^DJI ^GSPC ^IXIC ^SOX TSM
+exec "$PY" "$HOME/.hermes/profiles/michael/skills/finance/stocks/scripts/stocks_client.py" compare "$@"

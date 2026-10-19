@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant-TW" data-state="idle">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Michael 新聞</title>
+<meta name="theme-color" content="#050a16">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Michael">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/michael.css">
+<style>
+body { min-height: 100%; background: radial-gradient(ellipse 70% 60% at 30% 0%, color-mix(in srgb, var(--acc2) 22%, var(--bg2)) 0%, var(--bg2) 40%, var(--bg) 85%) fixed; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom)); }
+
+/* 頂列 */
+.top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.back { font: 12px var(--mono); letter-spacing: .14em; color: var(--muted); border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px; transition: border-color .2s, color .2s; }
+.back:hover { color: var(--acc); border-color: var(--acc); }
+.top h1 { margin: 0; font: 700 22px var(--disp); letter-spacing: .3em; }
+.top h1 small { font: 12px var(--sans); letter-spacing: .1em; color: var(--muted); margin-left: 10px; }
+.tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.tab { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 50%, transparent); border-radius: 18px; padding: 6px 14px; font-size: 13px; transition: border-color .2s, color .2s; }
+.tab:hover { border-color: var(--acc); }
+.tab.on { border-color: var(--acc); color: var(--acc); }
+.meta { margin: 10px 0 0; font: 11px var(--mono); color: var(--muted); letter-spacing: .06em; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; margin-top: 18px; }
+@media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+
+/* 焦點與卡片 */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; border-radius: 22px; overflow: hidden; margin-bottom: 22px; }
+.hero .img { aspect-ratio: 16 / 9; }
+.hero .txt { padding: 18px 20px 18px 0; display: flex; flex-direction: column; justify-content: center; }
+.hero h2 { margin: 6px 0 10px; font-size: 22px; line-height: 1.45; font-weight: 500; }
+.hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero .txt { padding: 0 16px 16px; } }
+.img { position: relative; background: color-mix(in srgb, var(--acc2) 14%, var(--bg2)); overflow: hidden; }
+.img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+a:hover .img img { transform: scale(1.04); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.cardn { border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s; }
+.cardn:hover { border-color: var(--acc); }
+.cardn .img { aspect-ratio: 16 / 9; }
+.cardn .txt { padding: 12px 14px 14px; }
+.cardn h3 { margin: 4px 0 6px; font-size: 15px; line-height: 1.5; font-weight: 500; }
+.cardn p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tag { font: 11px var(--mono); letter-spacing: .12em; color: var(--acc); }
+.tag span { color: var(--muted); letter-spacing: .04em; margin-left: 8px; }
+.sec { font: 500 11px var(--mono); letter-spacing: .2em; color: var(--acc); margin: 26px 0 10px; }
+.list a { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.list a:hover .t { color: var(--acc); }
+.list .tm { font: 11px/1.9 var(--mono); color: var(--muted); }
+.list .t { font-size: 14px; line-height: 1.55; transition: color .2s; }
+.list .s { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+/* 右欄 */
+.side { display: flex; flex-direction: column; gap: 16px; }
+.box { border-radius: 20px; padding: 16px 18px; }
+.box h4 { margin: 0 0 10px; font: 500 11px var(--mono); letter-spacing: .18em; color: var(--acc); display: flex; justify-content: space-between; }
+.box h4 small { color: var(--muted); letter-spacing: .08em; font-weight: 400; }
+.box .hint { margin: 0 0 10px; }
+.btn2 { border: 1px solid var(--acc); color: var(--acc); background: transparent; border-radius: 16px; padding: 7px 14px; font-size: 13px; }
+.btn2:disabled { opacity: .5; cursor: wait; }
+.out { margin-top: 12px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+.out:empty { display: none; }
+.topic + .topic { margin-top: 14px; }
+.topic b { font-weight: 500; font-size: 14px; }
+.topic a { display: block; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+.topic a:hover { color: var(--acc); }
+.topic small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+.field2 { width: 100%; background: color-mix(in srgb, var(--card) 50%, transparent); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); padding: 8px 12px; font: 13px var(--sans); margin-bottom: 8px; }
+details summary { cursor: pointer; list-style: none; font: 500 11px var(--mono); letter-spacing: .18em; color: var(--acc); }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: " ▸"; color: var(--muted); }
+details[open] summary::after { content: " ▾"; }
+.foot { margin-top: 28px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+@media (max-width: 640px) { .wrap { padding: calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); } .top h1 { font-size: 18px; } .tabs { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="/">← 回到 Michael</a>
+    <h1>NEWS<small>世界時事・重大新聞・財經</small></h1>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-cat="all">全部</button>
+      <button class="tab" data-cat="top">重大</button>
+      <button class="tab" data-cat="world">國際</button>
+      <button class="tab" data-cat="finance">財經</button>
+    </nav>
+  </header>
+  <div class="meta" id="meta">讀取頭條中…</div>
+
+  <div class="grid">
+    <main>
+      <div id="hero"></div>
+      <div class="cards" id="cards"></div>
+      <div class="sec" id="moreTitle" hidden>更多頭條</div>
+      <div class="list" id="more"></div>
+    </main>
+
+    <aside class="side">
+      <section class="box glass">
+        <h4>MICHAEL 整理 <small>不另外上網</small></h4>
+        <p class="hint">把目前的頭條與追蹤主題交給 Michael，用三句話說重點。比較快，也比較省額度。</p>
+        <button class="btn2" id="btnBrief">三句話整理今天重點</button>
+        <div class="out" id="briefOut"></div>
+      </section>
+
+      <section class="box glass">
+        <h4>追蹤主題 <small>過去 24 小時</small></h4>
+        <div id="track"><div class="hint">讀取中…</div></div>
+      </section>
+
+      <section class="box glass">
+        <details>
+          <summary>深入查證一個主題</summary>
+          <p class="hint" style="margin-top:10px">Michael 會上網比對多個來源，標出已證實、有出入與待確認的內容。約需數分鐘，額度較高。</p>
+          <input class="field2" id="deepTopic" placeholder="例如：鴻海 AI 伺服器訂單">
+          <select class="field2" id="deepRange">
+            <option>過去 24 小時</option><option>過去 3 天</option><option>過去一週</option>
+          </select>
+          <button class="btn2" id="btnDeep">搜尋並驗證</button>
+          <div class="out" id="deepOut"></div>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  <p class="foot">頭條來自中央社、BBC 中文、經濟日報（RSS，不花額度，每 5 分鐘更新），照片取自各新聞網站；追蹤主題用 Google 新聞搜尋。每天 08:30 盤前早報附追蹤主題，18:00 新聞摘要送到 Telegram。僅供資訊參考，不構成投資建議。</p>
+</div>
+<script src="/static/news.js"></script>
+</body>
+</html>
