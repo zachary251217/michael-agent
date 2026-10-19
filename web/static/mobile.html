@@ -99,7 +99,7 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
    cqw／cqh 以 .phone（手機畫面本身）為準：真的 iPhone 是整個螢幕，電腦預覽是手機框，
    所以不同尺寸的手機看起來比例都和示意圖一樣。由上而下：上方五分之一（名稱、語音、時間）→ 大球 → 功能。 */
 .phone { container-type: size; overflow: clip; }   /* clip：避免被程式捲動而露出藏在下方的面板 */
-.scroll { display: flex; flex-direction: column; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.scroll { display: flex; flex-direction: column; padding-bottom: calc(7cqh + 52px + env(safe-area-inset-bottom)); }
 .top { flex: none; height: calc(20cqh - 14px - env(safe-area-inset-top)); align-items: center; }
 .top .nm { font-size: clamp(20px, 7cqw, 34px); letter-spacing: .22em; white-space: nowrap; }
 .top .lbl { font-size: clamp(10.5px, 3.2cqw, 14px); margin-top: .45em; }
@@ -111,12 +111,19 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
 .orbwrap { width: min(60cqw, 28cqh); max-width: none; }
 .hero .lbl { margin-top: 2.4cqh; }
 .caption { min-height: 0; -webkit-line-clamp: 2; font-size: clamp(14px, 4cqw, 17px); }
-.fan { flex: none; height: 27cqh; margin: .5cqh 0 0; --r: min(25cqw, 9.8cqh); --b: min(13cqw, 5.8cqh); }
+.fan { flex: none; height: 26cqh; margin: .5cqh 0 0; --r: min(25cqw, 9.8cqh); --b: min(13cqw, 5.8cqh); }
 .fan-main { width: min(20cqw, 9cqh); height: min(20cqw, 9cqh); font-size: clamp(13px, 3.8cqw, 17px); }
 .fan-item { width: calc(var(--b) + 24px); margin: calc(var(--b) / -2 - .7em) 0 0 calc(var(--b) / -2 - 12px); }
 .fan.open .fan-item { transform: rotate(var(--a)) translate(var(--r)) rotate(calc(-1 * var(--a))); }
 .fan-item .ball { width: var(--b); height: var(--b); font-size: clamp(14px, 4.4cqw, 20px); }
 .fan-item .nm2 { font-size: clamp(11px, 3.1cqw, 14px); }
+
+/* 下方輸入列：跟著螢幕放大 */
+.inbox { height: clamp(54px, 7cqh, 70px); border-radius: 999px; padding: 0 6px 0 clamp(18px, 5.5cqw, 26px); }
+.inbox input { font-size: clamp(16px, 4.6cqw, 21px); }
+.inbox .iconbtn { width: clamp(42px, 5.6cqh, 56px); height: clamp(42px, 5.6cqh, 56px); }
+.inbox .iconbtn svg { width: 46%; height: 46%; }
+.hint2 { font-size: clamp(10.5px, 3cqw, 13px); margin-top: 1cqh; }
 </style>
 </head>
 <body data-layout="mobile">
