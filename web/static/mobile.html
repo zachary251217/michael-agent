@@ -94,6 +94,29 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
 /* 按住大光球說話（取代底部的按住說話按鈕） */
 .orb { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; transition: scale .2s; }
 .orb.rec { scale: 1.08; box-shadow: 0 0 70px 16px color-mix(in srgb, var(--acc) 70%, transparent); }
+
+/* ===== 依手機畫面比例排版 =====
+   cqw／cqh 以 .phone（手機畫面本身）為準：真的 iPhone 是整個螢幕，電腦預覽是手機框，
+   所以不同尺寸的手機看起來比例都和示意圖一樣。由上而下：上方五分之一（名稱、語音、時間）→ 大球 → 功能。 */
+.phone { container-type: size; overflow: clip; }   /* clip：避免被程式捲動而露出藏在下方的面板 */
+.scroll { display: flex; flex-direction: column; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.top { flex: none; height: calc(20cqh - 14px - env(safe-area-inset-top)); align-items: center; }
+.top .nm { font-size: clamp(20px, 7cqw, 34px); letter-spacing: .22em; white-space: nowrap; }
+.top .lbl { font-size: clamp(10.5px, 3.2cqw, 14px); margin-top: .45em; }
+.top .t { font-size: clamp(22px, 8.6cqw, 42px); white-space: nowrap; }
+.top .right { gap: 3cqw; } .top .right .lbl { white-space: nowrap; text-align: right; }
+#btnVoice { flex: none; width: clamp(36px, 11cqw, 52px); height: clamp(36px, 11cqw, 52px); }
+#btnVoice svg { width: 45%; height: 45%; }
+.hero { flex: none; margin: 0; }
+.orbwrap { width: min(60cqw, 28cqh); max-width: none; }
+.hero .lbl { margin-top: 2.4cqh; }
+.caption { min-height: 0; -webkit-line-clamp: 2; font-size: clamp(14px, 4cqw, 17px); }
+.fan { flex: none; height: 27cqh; margin: .5cqh 0 0; --r: min(25cqw, 9.8cqh); --b: min(13cqw, 5.8cqh); }
+.fan-main { width: min(20cqw, 9cqh); height: min(20cqw, 9cqh); font-size: clamp(13px, 3.8cqw, 17px); }
+.fan-item { width: calc(var(--b) + 24px); margin: calc(var(--b) / -2 - .7em) 0 0 calc(var(--b) / -2 - 12px); }
+.fan.open .fan-item { transform: rotate(var(--a)) translate(var(--r)) rotate(calc(-1 * var(--a))); }
+.fan-item .ball { width: var(--b); height: var(--b); font-size: clamp(14px, 4.4cqw, 20px); }
+.fan-item .nm2 { font-size: clamp(11px, 3.1cqw, 14px); }
 </style>
 </head>
 <body data-layout="mobile">
@@ -131,7 +154,6 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
       <button type="button" class="fan-item" data-go="mail" style="--a:210deg;--i:5"><span class="ball">✉</span><span class="nm2">郵件</span></button>
     </div>
 
-    <div class="foot"><a href="/" onclick="try{localStorage.setItem('michael.view','&quot;desktop&quot;')}catch(_){}">切換桌機版</a></div>
   </div>
 
   <div class="dock">
