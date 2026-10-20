@@ -1,0 +1,26 @@
+#!/bin/sh
+# Hermes 的自訂語音指令（tts.providers.michael）：用 Michael 專屬聲音合成，失敗時退回 Edge 雲哲。
+# 用法：michael-tts <文字檔> <輸出檔>（輸出格式依副檔名：ogg／opus 給 Telegram 語音、mp3、wav）
+IN="$1"; OUT="$2"; EXT=$(echo "${OUT##*.}" | tr 'A-Z' 'a-z')
+FF="$HOME/michael-voice/GPT-SoVITS/.venv/bin/ffmpeg"
+TMP="$(mktemp -t michaeltts).wav"
+trap 'rm -f "$TMP" "$TMP.mp3"' EXIT
+
+convert() {   # $1 = 來源音檔
+  case "$EXT" in
+    wav) "$FF" -v error -y -i "$1" -ac 1 "$OUT" ;;
+    ogg|opus) "$FF" -v error -y -i "$1" -ac 1 -c:a libopus -b:a 48k "$OUT" ;;
+    m4a|aac) "$FF" -v error -y -i "$1" -ac 1 -c:a aac -b:a 96k "$OUT" ;;
+    *) "$FF" -v error -y -i "$1" -ac 1 -c:a libmp3lame -b:a 96k "$OUT" ;;
+  esac
+}
+
+if curl -sf -m 150 -X POST -H 'Content-Type: text/plain; charset=utf-8' --data-binary @"$IN" http://127.0.0.1:8710/tts -o "$TMP" && [ -s "$TMP" ]; then
+  convert "$TMP" && exit 0
+fi
+# 專屬聲音沒開或失敗：退回 Edge（用裝有 edge_tts 的 Hermes Python）
+PY=""
+for d in $(ls -td "$HOME"/.hermes/installs/*/environments/*/venv 2>/dev/null); do
+  ls "$d"/lib/python*/site-packages/edge_tts >/dev/null 2>&1 && { PY="$d/bin/python"; break; }
+done
+"$PY" -m edge_tts --voice zh-TW-YunJheNeural --file "$IN" --write-media "$TMP.mp3" >/dev/null 2>&1 && convert "$TMP.mp3"

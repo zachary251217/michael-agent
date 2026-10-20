@@ -1,7 +1,7 @@
 """Michael 網頁 MVP 的本機伺服器（只綁 127.0.0.1）。
 
 - /api/chat   轉送到 Hermes API server（/p/michael/v1/chat/completions，串流）
-- /api/tts    Edge TTS 合成語音（mp3）
+- /api/tts    專屬聲音（Qwen3-TTS，127.0.0.1:8710，wav），失敗時改用 Edge TTS（mp3）
 - /api/stt    本機 faster-whisper 語音轉文字
 - /api/stocks 台股即時報價（使用專案內 tw-stock skill）
 - /api/market 加權指數、櫃買指數（證交所基本市況報導）與依證交所休市表判斷的開休市狀態
@@ -166,11 +166,25 @@ async def health(_):
         return web.json_response({"hermes": False})
 
 
+# 使用者 10-20 選定：網頁與 Telegram 都用專屬聲音（Qwen3-TTS＋使用者錄音，scripts/voice/qwen_server.py）；
+# 服務沒開、失敗或超過 120 秒就改用 Edge 雲哲。要暫時改回 Edge，把 CUSTOM_VOICE 改成 False。
+CUSTOM_VOICE = True
+VOICE_URL = "http://127.0.0.1:8710/tts"
+
+
 async def tts(request):
     import edge_tts
     text = ((await request.json()).get("text") or "").strip()[:2000]
     if not text:
         raise web.HTTPBadRequest(text="empty text")
+    if CUSTOM_VOICE:
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as s:
+                async with s.post(VOICE_URL, data=text.encode("utf-8"), headers={"Content-Type": "text/plain; charset=utf-8"}) as r:
+                    if r.status == 200:
+                        return web.Response(body=await r.read(), content_type="audio/wav")
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            pass
     fd, path = tempfile.mkstemp(suffix=".mp3")
     os.close(fd)
     try:
