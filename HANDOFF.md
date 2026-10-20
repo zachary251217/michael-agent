@@ -171,6 +171,18 @@
   - 加入主畫面：`/static/manifest.json`（start_url `/`、standalone）、`/static/icons/`（Michael 光球圖示 180／192／512，用 Hermes venv 的 Pillow 產生）、三個頁面加上 apple-mobile-web-app 相關 meta；`news.html` 的上下邊距加上 safe-area。
 - 預覽實測（375 寬）：到價提醒列出現有 2 條規則、表單無橫向溢出；新增行程預設今天下一個整點；新聞行星跳 `/news`；manifest 回 application/json；桌機首頁無主控台錯誤、台股與行事曆面板正常。
 
+**搬到 Acer 的準備（2026-10-21，主對話；尚未實際搬）**
+- 使用者的決定：Acer 用 WSL2（Ubuntu）、用 Tailscale 傳檔（Taildrop）、對話紀錄與記憶全部搬。
+- Hermes 官方支援原生 Windows 與 WSL2（`curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`）；官方 `hermes profile export/import` 會帶走 SOUL、設定、記憶、state.db（對話）、排程、技能，但**刻意排除所有憑證**（.env、auth.json、Google 授權檔等），實測匯出 16.7 MB。
+- 新增：
+  - `scripts/acer/export-from-mac.sh [--stop]`：檢查專案已全部提交 → git bundle（全部提交紀錄）＋官方 profile export＋web/data（不含快取）＋錄音，打成 `~/michael-transfer/michael-data-*.tar.gz`（含 SHA-256）；`.env` 與 Google 授權檔另打 `michael-secrets-*.tar.gz`（600）；並複製 `restore-on-acer.sh` 到旁邊。`--stop` 先停 Mac 的 gateway 與所有 LaunchAgent。
+  - `scripts/acer/restore-on-acer.sh`：在 WSL 驗證 → clone 到 `~/michael-agent` → web/data → `hermes profile import --name michael` → 放回憑證 → 把 config.yaml 與 cron/jobs.json 裡的 `/Users/apple/michael-agent` 改成新路徑 → 錄音到 `~/michael-voice/ref`。
+  - `scripts/acer/install-services-wsl.sh [--uninstall]`：`hermes gateway install`（systemd）、`michael-web.service`、`michael-pricewatch.timer`（每 5 分鐘）、偵測到 `~/michael-voice/qwen-cuda` 才裝 `michael-voice.service`。Acer 不需要保持清醒類服務（電源設永不睡眠）。
+  - `scripts/voice/qwen_server_cuda.py`：官方 `qwen-tts`（PyTorch CUDA）版聲音服務，介面同 Mac 版，啟動時用 `create_voice_clone_prompt` 預先算好聲音特徵；不支援 bfloat16 的顯卡自動用 float16；`MICHAEL_VOICE_MODEL` 可改 0.6B。**未在 Acer 實測**。
+  - `scripts/michael-tts` 改成優先用系統 ffmpeg、`mktemp` 改成 Mac／Linux 通用寫法。
+  - `docs/acer-migration.md`：Windows 準備（驅動、電源、Tailscale）→ WSL2（systemd、`.wslconfig` memory 16GB／vmIdleTimeout=-1）→ Hermes → 打包傳檔還原 → Codex 重新登入與常駐服務（含 Windows 工作排程器開機啟動 WSL）→ Tailscale serve 換到 Acer、iPhone 重新加入主畫面 → 顯卡聲音 → 驗收清單 → 回到 Mac 的方法。
+- 待使用者：提供 Acer 的 Windows 版本、顯卡型號與專用記憶體；準備好後照文件第 1–3 步做，第 4 步起可在 Acer 上請 Claude Code 協助。
+
 **之後的順序（使用者 10-18 的決定）**
 - 新聞：要單獨設計一個新聞版面（先做預覽給使用者確認才改 `web/`），並且要做到：查詢更快、更省；列出即時頭條清單（RSS，不花額度）；追蹤主題並推播；定時新聞摘要。
 - 打電話：使用者想先了解用 iPhone「訊息」的可行性。已說明：Mac 的「訊息」App 可以自動傳 iMessage，但不能打電話；要像來電一樣響得改用 FaceTime，在通話中播放語音還要另裝虛擬音訊裝置；Michael 需要另一個 Apple ID（要使用者自己建立，Mac 的「訊息」App 一次只能登入一個帳號）；搬到 Acer（Windows）後不能用。另外兩個選項是 Twilio 真實電話（付費）和 Pushover 強力推播（約 5 美元）。尚未決定。

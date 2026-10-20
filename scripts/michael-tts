@@ -2,8 +2,8 @@
 # Hermes 的自訂語音指令（tts.providers.michael）：用 Michael 專屬聲音合成，失敗時退回 Edge 雲哲。
 # 用法：michael-tts <文字檔> <輸出檔>（輸出格式依副檔名：ogg／opus 給 Telegram 語音、mp3、wav）
 IN="$1"; OUT="$2"; EXT=$(echo "${OUT##*.}" | tr 'A-Z' 'a-z')
-FF="$HOME/michael-voice/GPT-SoVITS/.venv/bin/ffmpeg"
-TMP="$(mktemp -t michaeltts).wav"
+FF="$(command -v ffmpeg || echo "$HOME/michael-voice/GPT-SoVITS/.venv/bin/ffmpeg")"   # Acer（WSL）用系統的 ffmpeg，Mac 用 GPT-SoVITS 環境附的
+TMP="$(mktemp "${TMPDIR:-/tmp}/michaeltts.XXXXXX")"   # Mac 與 Linux 都適用的寫法
 trap 'rm -f "$TMP" "$TMP.mp3"' EXIT
 
 convert() {   # $1 = 來源音檔
