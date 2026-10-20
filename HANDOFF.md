@@ -74,6 +74,13 @@
   - `scripts/usq` 加 10 分鐘快取（`web/data/usq-cache/`，抓一次 14–17 秒、快取 0.01 秒）。
   - 改後實測（預設路徑）：美股 23 秒（快取命中會更快）、新聞 9.5 秒、分析台積電 11 秒、行程 12 秒。
 - **記憶互通**：Hermes API 支援 `X-Hermes-Session-Id` 接續既有 session（history 從 state.db 載入），Telegram 每回合也會從 transcript 重新載入。網頁 `/api/chat` 收到 `shared: true`（app.js 一般對話與語音；功能按鈕的固定提示不送）時，從 state.db 唯讀查 `session_key = agent:michael:telegram:dm:<TELEGRAM_HOME_CHANNEL>` 的最新 session，帶上這個標頭、只送最後一句。實測網頁送一句後，Telegram session 訊息數 57 → 59，路由事件會標「接續 Telegram 對話」。網頁的畫面仍只顯示網頁自己的對話；Telegram App 也看不到網頁那幾句，但 Michael 兩邊都知道。
+- 10-20 使用者確認記憶互通測試完成。第 9 項：已說明 Telegram 專屬音效＋專注模式允許的做法（靜音開關打開時只震動）；使用者另外要「電話模式：一直收聽聲音、時時回應」。
+- **8-7 手機通話模式（預覽中，待 iPhone 實測）**：使用者選「功能選單加『通話』、可以打斷、手機版先做」。
+  - 預覽副本 `mobile.html`：功能選單第七顆「☏ 通話」（七顆平均排一圈）；`startCall()` 開麥克風（echoCancellation、noiseSuppression、autoGainControl）、Web Audio 量音量（每 50 ms，先聽 0.6 秒環境噪音當基準，門檻 `max(0.03, 噪音×3)`，Michael 說話時門檻 ×2.2），說話超過 0.25 秒算開始、停頓 0.9 秒送 `/api/stt`，再 `ask(text, {call: true})`；Michael 說話時偵測到你開口就 `stopAudio()` 打斷並重新收音；思考中暫停收音；20 秒沒人說話就重開錄音；通話中螢幕常亮（Wake Lock）、大球外有擴散光環、「功能」鈕變紅色「掛斷」；點大球或「掛斷」結束；切到背景就自動掛斷（iPhone 背景不能收音）。
+  - app.js：`ask()` 帶 `call` 旗標、通話中一定念出回覆、通話中不把 audioSession 切成只播放；`playUrl` 被打斷時也結束這一段（`onpause`）。server.py：`call: true` 時加一段臨時 system 提示（口語、一到三句、不念網址）。
+  - 正式 server.py 已加啟動時預載 Whisper（`_warm_whisper`），第一句辨識 4.7 → 1.9 秒。
+  - 模擬測試（Browser 面板用合成語音灌進假麥克風）：偵測說完 → 辨識 → 接續 Telegram 對話、淺思考 → 查天氣 → 開口，約 21 秒（其中辨識冷啟動 5 秒，已修）。iPhone 預覽 `https://macbook-air.tail9e5f91.ts.net:8443/m`。
+  - 10-20 使用者回覆「併入」：`mobile.html`、`app.js`、`server.py` 已更新到正式版並重啟網頁服務；正式站手機版有七顆功能、`startCall`／`endCall` 載入正常，桌機版確認無變化、無主控台錯誤；8443 已關、預覽已停並從 launch.json 移除。真機上的音量、聽筒或喇叭、打斷靈敏度待使用者回報。
 - 10-18 晚：使用者退回第一版題目——不要問「希望 Michael 成為怎樣的人」，要用問題引出**填表者本人**的個性、思考方式、做事態度（例如「跟上司吵架會怎麼解決」），讓 Michael 複製這個人的做事模式；跟模型輸出有關的題目（表情符號、回覆長度等）不用問，模型設定使用者會另外提供。已改成 52 題新版（`docs/personality-form.md`，匯出 `docs/export/個性問卷.docx`／`.txt` 並傳給使用者，含 5 題「寫原話」）。填好的答案屬私人資料，放儲存庫外，只把歸納出的做事模式寫進 `profile/SOUL.md`。
 
 

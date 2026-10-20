@@ -125,6 +125,12 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
 .inbox .iconbtn svg { width: 46%; height: 46%; }
 .hint2 { font-size: clamp(10.5px, 3cqw, 13px); margin-top: 1cqh; }
 #stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 通話模式：大球外圍一圈慢慢擴散的光環；「功能」鈕變成紅色「掛斷」 */
+.orbwrap::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid var(--acc); opacity: 0; pointer-events: none; }
+:root.in-call .orbwrap::after { animation: callring 2.2s ease-out infinite; }
+@keyframes callring { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.35); opacity: 0; } }
+:root.in-call .fan-main { border-color: #ff6b6b; color: #ffd0d0; box-shadow: 0 0 26px rgba(255, 107, 107, .45); }
 </style>
 </head>
 <body data-layout="mobile">
@@ -155,12 +161,13 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
 
     <div class="fan" id="fan">
       <button type="button" class="fan-main" id="fanMain" aria-expanded="false">功能</button>
-      <button type="button" class="fan-item" data-go="chat" style="--a:-90deg;--i:0"><span class="ball">≡</span><span class="nm2">對話</span></button>
-      <button type="button" class="fan-item" data-go="news" style="--a:-30deg;--i:1"><span class="ball">◈</span><span class="nm2">新聞</span></button>
-      <button type="button" class="fan-item" data-go="stocks" style="--a:30deg;--i:2"><span class="ball">▲</span><span class="nm2">台股</span></button>
-      <button type="button" class="fan-item" data-go="calendar" style="--a:90deg;--i:3"><span class="ball">▦</span><span class="nm2">行事曆</span></button>
-      <button type="button" class="fan-item" data-go="reminders" style="--a:150deg;--i:4"><span class="ball">◷</span><span class="nm2">提醒</span></button>
-      <button type="button" class="fan-item" data-go="mail" style="--a:210deg;--i:5"><span class="ball">✉</span><span class="nm2">郵件</span></button>
+      <button type="button" class="fan-item" data-go="chat" style="--a:-90.0deg;--i:0"><span class="ball">≡</span><span class="nm2">對話</span></button>
+      <button type="button" class="fan-item" data-go="news" style="--a:-38.6deg;--i:1"><span class="ball">◈</span><span class="nm2">新聞</span></button>
+      <button type="button" class="fan-item" data-go="stocks" style="--a:12.9deg;--i:2"><span class="ball">▲</span><span class="nm2">台股</span></button>
+      <button type="button" class="fan-item" data-go="calendar" style="--a:64.3deg;--i:3"><span class="ball">▦</span><span class="nm2">行事曆</span></button>
+      <button type="button" class="fan-item" data-go="reminders" style="--a:115.7deg;--i:4"><span class="ball">◷</span><span class="nm2">提醒</span></button>
+      <button type="button" class="fan-item" data-go="mail" style="--a:167.1deg;--i:5"><span class="ball">✉</span><span class="nm2">郵件</span></button>
+      <button type="button" class="fan-item" data-go="call" style="--a:218.6deg;--i:6"><span class="ball">☏</span><span class="nm2">通話</span></button>
     </div>
 
   </div>
@@ -265,13 +272,116 @@ new MutationObserver(() => document.querySelectorAll("#chips .chip:not(.glass)")
 (() => {
   const fan = document.getElementById("fan"), main = document.getElementById("fanMain");
   const toggle = open => { fan.classList.toggle("open", open); main.setAttribute("aria-expanded", open); main.textContent = open ? "收合" : "功能"; };
-  main.addEventListener("click", e => { e.stopPropagation(); toggle(!fan.classList.contains("open")); });
+  main.addEventListener("click", e => { e.stopPropagation(); if (window.michaelCall) return endCall(); toggle(!fan.classList.contains("open")); });
   fan.querySelectorAll(".fan-item").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation(); toggle(false);
-    if (b.dataset.go === "news") location.href = "/news"; else openPanel(b.dataset.go);
+    if (b.dataset.go === "news") location.href = "/news";
+    else if (b.dataset.go === "call") startCall();
+    else openPanel(b.dataset.go);
   }));
   document.addEventListener("click", e => { if (fan.classList.contains("open") && !fan.contains(e.target)) toggle(false); });
 })();
+</script>
+<script>
+// ===== 通話模式（只在手機版）：麥克風一直開著，偵測到你說完一句就送出，Michael 用口語回答後繼續聽；他說話時你開口就會打斷他 =====
+let callStream = null, callCtx = null, callAnalyser = null, callRec = null, callChunks = [], callTimer = null, wakeLock = null;
+let speaking = false, speechMs = 0, silenceMs = 0, noise = 0.01, calibrating = 0, recStartedAt = 0, sending = false;
+const FRAME = 50;                     // 每 50 毫秒檢查一次音量
+const END_SILENCE = 900;              // 說完後停頓 0.9 秒就送出
+const MIN_SPEECH = 250;               // 至少 0.25 秒的聲音才算說話（避免咳嗽、碰撞聲）
+function callLabel(text) { const el = document.getElementById("state"); if (el) el.textContent = text; }
+function rms(buf) { let s = 0; for (const v of buf) s += (v - 128) ** 2; return Math.sqrt(s / buf.length) / 128; }
+function startRecorder() {
+  callChunks = []; recStartedAt = performance.now();
+  try { callRec = new MediaRecorder(callStream); } catch (e) { toast("無法錄音：" + e.message); return endCall(); }
+  callRec.ondataavailable = e => { if (e.data && e.data.size) callChunks.push(e.data); };
+  callRec.start();
+}
+function restartRecorder() { if (callRec && callRec.state === "recording") { callRec.ondataavailable = null; callRec.stop(); } startRecorder(); }
+async function sendUtterance() {
+  if (!callRec || callRec.state !== "recording") return;
+  sending = true;
+  const rec = callRec;
+  const done = new Promise(r => { rec.onstop = r; });
+  rec.stop(); await done;
+  const blob = new Blob(callChunks, { type: rec.mimeType || "audio/mp4" });
+  callLabel("◌ 辨識中…");
+  let text = "";
+  try {
+    const r = await fetch("/api/stt", { method: "POST", headers: { "Content-Type": blob.type.split(";")[0] }, body: blob });
+    const d = await r.json(); text = (d.text || "").trim();
+  } catch (_) {}
+  sending = false;
+  if (!window.michaelCall) return;
+  startRecorder();
+  if (!text) { callLabel("◎ 通話中・請說話"); return; }
+  addLog("通話", "你說：" + text);
+  await ask(text, { call: true });
+  if (window.michaelCall) { restartRecorder(); callLabel("◎ 通話中・請說話"); }
+}
+function tick() {
+  if (!window.michaelCall) return;
+  const buf = new Uint8Array(callAnalyser.fftSize);
+  callAnalyser.getByteTimeDomainData(buf);
+  const level = rms(buf);
+  if (calibrating > 0) { noise = Math.max(noise, level); calibrating -= FRAME; return; }
+  const state = document.documentElement.dataset.state;
+  const michaelTalking = state === "speaking";
+  const threshold = Math.max(0.03, noise * 3) * (michaelTalking ? 2.2 : 1);   // Michael 說話時門檻提高，避免被他自己的聲音觸發
+  if (busy && !michaelTalking) return;                 // Michael 思考中先不收新的一句
+  if (level > threshold) {
+    speechMs += FRAME; silenceMs = 0;
+    if (!speaking && speechMs >= MIN_SPEECH) {
+      speaking = true;
+      if (michaelTalking) { stopAudio(); restartRecorder(); addLog("通話", "打斷 Michael"); }   // 打斷：停下 Michael，重新開始收這一句
+      callLabel("◎ 聆聽中…");
+    }
+  } else {
+    speechMs = Math.max(0, speechMs - FRAME);
+    if (speaking) {
+      silenceMs += FRAME;
+      if (silenceMs >= END_SILENCE && !sending) { speaking = false; silenceMs = 0; sendUtterance(); }
+    } else if (!sending && performance.now() - recStartedAt > 20000) {
+      restartRecorder();                                 // 一直沒人說話，每 20 秒重開一次錄音，避免檔案越錄越大
+    }
+  }
+}
+async function startCall() {
+  if (window.michaelCall) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+    callStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) { return micError(e); }
+  unlockAudio();
+  callCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await callCtx.resume().catch(() => {});
+  callAnalyser = callCtx.createAnalyser(); callAnalyser.fftSize = 1024;
+  callCtx.createMediaStreamSource(callStream).connect(callAnalyser);
+  window.michaelCall = true; document.documentElement.classList.add("in-call");
+  document.getElementById("fanMain").textContent = "掛斷";
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (_) {}
+  speaking = false; speechMs = 0; silenceMs = 0; noise = 0.01; calibrating = 600;   // 先聽 0.6 秒環境噪音
+  startRecorder();
+  callTimer = setInterval(tick, FRAME);
+  callLabel("◎ 通話中・請說話"); addLog("通話", "開始通話"); toast("通話中：直接說話就好，點大球或「掛斷」結束");
+}
+function endCall() {
+  if (!window.michaelCall) return;
+  window.michaelCall = false; document.documentElement.classList.remove("in-call");
+  clearInterval(callTimer);
+  if (callRec && callRec.state === "recording") { callRec.ondataavailable = null; callRec.stop(); }
+  callStream?.getTracks().forEach(t => t.stop());
+  callCtx?.close().catch(() => {});
+  wakeLock?.release?.().catch(() => {}); wakeLock = null;
+  stopAudio();
+  document.getElementById("fanMain").textContent = "功能";
+  setState(busy ? "thinking" : "idle"); addLog("通話", "結束通話");
+}
+// 通話中點大球＝掛斷（攔在按住說話之前）
+document.querySelector(".hero").addEventListener("pointerdown", e => {
+  if (window.michaelCall && e.target.closest(".orb")) { e.preventDefault(); e.stopPropagation(); endCall(); }
+}, { capture: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) endCall(); });   // 切到背景或鎖定螢幕就掛斷（iPhone 背景不能收音）
 </script>
 </body>
 </html>

@@ -125,7 +125,7 @@ async function ask(text, opts = {}) {
   text = text.trim(); if (!text || busy) return;
   busy = true; stopAudio(); resetSpeech();
   // 手機：Michael 一開始回覆就先切到播放模式，開口前不用再等 iPhone 切換
-  if (IS_MOBILE && voiceOn && navigator.audioSession && !(rec && rec.state === "recording")) navigator.audioSession.type = "playback";
+  if (IS_MOBILE && voiceOn && navigator.audioSession && !(rec && rec.state === "recording") && !window.michaelCall) navigator.audioSession.type = "playback";
   const shown = opts.display || text;
   chatHistory.push({ role: "user", content: shown });
   addMsg("user", shown); bump("chat"); addLog("對話", "送出：" + shown);
@@ -136,7 +136,7 @@ async function ask(text, opts = {}) {
   messages[messages.length - 1] = { role: "user", content: text };
   let reply = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort, shared: !opts.display }) });   // 一般對話與 Telegram 共用同一段；功能按鈕送出的固定提示不混進去
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort, shared: !opts.display, call: !!opts.call }) });   // 一般對話與 Telegram 共用同一段；功能按鈕送出的固定提示不混進去
     setHermes(true);
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", event = "";
     while (true) {
@@ -162,7 +162,7 @@ async function ask(text, opts = {}) {
           reply += delta;
           outBubble.innerHTML = linkify(reply);
           if (mirror) mirror.innerHTML = linkify(reply);
-          if (voiceOn) feedSpeech(reply, false);
+          if (voiceOn || opts.call) feedSpeech(reply, false);
           $("#caption").textContent = reply.slice(-90);
           outBubble.scrollIntoView({ block: "end" });
         }
@@ -177,7 +177,7 @@ async function ask(text, opts = {}) {
   addLog("對話", reply.startsWith("⚠️") ? reply : `回覆完成（${reply.length} 字）`);
   $("#caption").textContent = firstSentence(reply);
   busy = false;
-  if (voiceOn && reply && !reply.startsWith("⚠️")) { feedSpeech(reply, true); await finishSpeech(); } else setState("idle");
+  if ((voiceOn || opts.call) && reply && !reply.startsWith("⚠️")) { feedSpeech(reply, true); await finishSpeech(); } else setState("idle");
 }
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#input").value; $("#input").value = ""; ask(v); };
 $("#btnClear").onclick = () => { chatHistory = []; saveHistory(); $("#log").innerHTML = ""; renderRecent(); toast("對話已清除"); };
@@ -262,10 +262,11 @@ function preloadSpeech(item) {
 function playUrl(url, el = player, preloaded = false) {
   return new Promise((resolve, reject) => {
     unlockAudio();
-    if (navigator.audioSession && !(rec && rec.state === "recording")) navigator.audioSession.type = "playback";
+    if (navigator.audioSession && !(rec && rec.state === "recording") && !window.michaelCall) navigator.audioSession.type = "playback";   // 通話中麥克風開著，不能切成只播放
     if (audioCtx && audioCtx.state !== "running") audioCtx.resume().catch(() => {});
     const a = el; if (!preloaded) a.src = url; curAudio = a;
     a.onended = () => { URL.revokeObjectURL(url); resolve(); };
+    a.onpause = () => { if (speechCancelled) resolve(); };   // 被打斷（stopAudio）時也結束這一段，後面的流程才不會卡住
     a.onerror = () => reject(new Error("音訊無法播放"));
     a.play().then(startLevel).catch(reject);
   });

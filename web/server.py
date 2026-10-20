@@ -131,6 +131,8 @@ async def chat(request):
     if sid:   # 接續 Telegram 那段對話：只送這一句，之前的對話由 Hermes 從 state.db 載入
         headers["X-Hermes-Session-Id"] = sid
         messages = [m for m in messages if m.get("role") == "user"][-1:]
+    if body.get("call"):   # 手機通話模式：回覆會直接念出來，要口語、簡短（臨時指示，不寫進對話紀錄）
+        messages = [{"role": "system", "content": "使用者正在跟你語音通話，回覆會直接念出來：用口語回答，一到三句、不要條列、不念網址或程式碼；需要較久的查詢先說一句「我查一下」再回答。"}] + messages
     payload = {"provider": WEB_PROVIDER, "model": WEB_MODEL, "messages": messages, "stream": True,
                "model_options": {"reasoning": {"effort": effort}}}
     resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
@@ -528,8 +530,19 @@ async def no_cache(request, handler):
     return resp
 
 
+async def _warm_whisper(app):
+    """啟動時就在背景載入語音辨識模型，第一句話不用多等載入時間（約 3 秒）。"""
+    def load():
+        global _whisper
+        if _whisper is None:
+            from faster_whisper import WhisperModel
+            _whisper = WhisperModel("small", device="cpu", compute_type="int8")
+    asyncio.get_running_loop().run_in_executor(None, load)
+
+
 def make_app():
     app = web.Application(client_max_size=25 * 1024 * 1024, middlewares=[no_cache])
+    app.on_startup.append(_warm_whisper)
     app.add_routes([
         web.get("/", index),
         web.get("/m", mobile),
