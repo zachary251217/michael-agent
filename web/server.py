@@ -83,18 +83,40 @@ async def mobile(_):
 
 # 依問題難度決定思考深度（不換模型，只調 Codex 的 reasoning effort；規則判斷，不另外花模型額度）
 EFFORT_LABEL = {"low": "淺", "medium": "中", "high": "深"}
-HARD_WORDS = ("請幫我蒐集並驗證", "分析", "研究", "比較", "評估", "規劃", "策略", "報告", "為什麼", "原因",
-              "深入", "詳細", "撰寫", "優缺點", "建議我", "怎麼辦")
-EASY_WORDS = ("你好", "哈囉", "嗨", "早安", "午安", "晚安", "謝謝", "感謝", "好的", "收到", "掰", "辛苦了")
+# 使用者 10-19 要求「最久 30 秒內回覆」並選擇「預設淺思考，說『深入』才想深」
+DEEP_WORDS = ("深入", "詳細分析", "完整分析", "仔細研究", "深度分析", "請幫我蒐集並驗證")
 
 
 def route_effort(text):
     t = (text or "").strip()
-    if any(w in t for w in HARD_WORDS) or len(t) > 150:
-        return "high"
-    if len(t) <= 12 or any(t.startswith(w) for w in EASY_WORDS):
-        return "low"
-    return "medium"
+    return "high" if any(w in t for w in DEEP_WORDS) else "low"
+
+
+# 網頁與 Telegram 共用同一段對話：一般對話接續使用者 Telegram 私訊的 Hermes session（history 由 Hermes 從 state.db 載入）
+STATE_DB = Path.home() / ".hermes" / "profiles" / "michael" / "state.db"
+
+
+def env_value(name):
+    for line in PROFILE_ENV.read_text(encoding="utf-8").splitlines():
+        if line.startswith(name + "="):
+            return line.split("=", 1)[1].strip()
+    return ""
+
+
+def shared_session_id():
+    """使用者 Telegram 私訊目前的 session id；找不到（還沒用過 Telegram）就回空字串，照舊各自一段。"""
+    import sqlite3
+    chat = env_value("TELEGRAM_HOME_CHANNEL")
+    if not chat or not STATE_DB.exists():
+        return ""
+    try:
+        db = sqlite3.connect("file:%s?mode=ro" % STATE_DB, uri=True, timeout=2)
+        row = db.execute("select id from sessions where source = 'telegram' and session_key = ? "
+                         "order by started_at desc limit 1", ("agent:michael:telegram:dm:" + chat,)).fetchone()
+        db.close()
+        return row[0] if row else ""
+    except Exception:
+        return ""
 
 
 async def chat(request):
@@ -104,18 +126,22 @@ async def chat(request):
     # 網頁的固定功能（例如新聞整理）可以指定深度；一般對話依內容判斷
     effort = body.get("effort") if body.get("effort") in EFFORT_LABEL else route_effort(last if isinstance(last, str) else "")
     # 網頁固定用 gpt-6-sol；Telegram 等其他入口用 michael profile 的預設模型（gpt-5.6-sol）
+    headers = {"Authorization": "Bearer " + api_key()}
+    sid = shared_session_id() if body.get("shared") else ""
+    if sid:   # 接續 Telegram 那段對話：只送這一句，之前的對話由 Hermes 從 state.db 載入
+        headers["X-Hermes-Session-Id"] = sid
+        messages = [m for m in messages if m.get("role") == "user"][-1:]
     payload = {"provider": WEB_PROVIDER, "model": WEB_MODEL, "messages": messages, "stream": True,
                "model_options": {"reasoning": {"effort": effort}}}
     resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"})
     await resp.prepare(request)
     # 先告訴網頁這則用了哪個深度，顯示在系統紀錄
     await resp.write(("event: michael.route\ndata: %s\n\n" % json.dumps(
-        {"effort": effort, "label": EFFORT_LABEL[effort]}, ensure_ascii=False)).encode())
+        {"effort": effort, "label": EFFORT_LABEL[effort], "shared": bool(sid)}, ensure_ascii=False)).encode())
     timeout = aiohttp.ClientTimeout(total=None, sock_read=600)
     try:
         async with aiohttp.ClientSession(timeout=timeout) as s:
-            async with s.post(HERMES_URL, json=payload,
-                              headers={"Authorization": "Bearer " + api_key()}) as up:
+            async with s.post(HERMES_URL, json=payload, headers=headers) as up:
                 if up.status != 200:
                     detail = (await up.text())[:300]
                     await resp.write(("event: error\ndata: %s\n\n" % json.dumps(
@@ -444,16 +470,6 @@ async def calendar_add(request):
     return web.json_response({"id": created.get("id"), "title": created.get("summary"), "link": created.get("htmlLink")})
 
 
-async def client_log(request):
-    """手機除錯用：把瀏覽器回報的播放事件印到網頁伺服器紀錄（~/Library/Logs/michael-web.log）。"""
-    try:
-        data = await request.json()
-    except Exception:
-        data = {}
-    print("[client]", json.dumps(data, ensure_ascii=False)[:600], flush=True)
-    return web.Response(status=204)
-
-
 async def stock_search(request):
     q = request.query.get("q", "").strip()
     return web.json_response(await asyncio.to_thread(tw_stock.search, q) if q else {"results": []})
@@ -527,7 +543,6 @@ def make_app():
         web.get("/api/news", news_headlines),
         web.get("/api/news/track", news_track),
         web.get("/api/health", health),
-        web.post("/api/clientlog", client_log),
         web.post("/api/chat", chat),
         web.post("/api/tts", tts),
         web.post("/api/stt", stt),

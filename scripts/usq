@@ -1,6 +1,14 @@
 #!/bin/sh
 # 美股收盤捷徑（stocks skill，Yahoo Finance 非官方資料）。預設：道瓊、S&P 500、那斯達克、費城半導體、台積電 ADR。
 # 例：./scripts/usq　　./scripts/usq NVDA AAPL
+# 抓一次約 14 秒，所以同樣的查詢 10 分鐘內直接用快取（web/data/usq-cache/，輸出裡的時間就是實際抓取時間）。
 PY="$(ls -td "$HOME"/.hermes/installs/*/environments/*/venv 2>/dev/null | head -1)/bin/python"
 [ $# -eq 0 ] && set -- ^DJI ^GSPC ^IXIC ^SOX TSM
-exec "$PY" "$HOME/.hermes/profiles/michael/skills/finance/stocks/scripts/stocks_client.py" compare "$@"
+CACHE="$(cd "$(dirname "$0")/.." && pwd)/web/data/usq-cache"
+mkdir -p "$CACHE"
+KEY="$CACHE/$(echo "$*" | tr -c 'A-Za-z0-9\n' '_').json"
+if [ -s "$KEY" ] && [ -n "$(find "$KEY" -mmin -10 2>/dev/null)" ]; then
+  cat "$KEY"
+  exit 0
+fi
+"$PY" "$HOME/.hermes/profiles/michael/skills/finance/stocks/scripts/stocks_client.py" compare "$@" > "$KEY.tmp" && mv "$KEY.tmp" "$KEY" && cat "$KEY"

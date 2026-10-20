@@ -136,7 +136,7 @@ async function ask(text, opts = {}) {
   messages[messages.length - 1] = { role: "user", content: text };
   let reply = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort, shared: !opts.display }) });   // 一般對話與 Telegram 共用同一段；功能按鈕送出的固定提示不混進去
     setHermes(true);
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", event = "";
     while (true) {
@@ -152,7 +152,7 @@ async function ask(text, opts = {}) {
         const data = line.slice(5).trim(); if (data === "[DONE]") continue;
         let j; try { j = JSON.parse(data); } catch (_) { continue; }
         if (event === "error" || j.error) { reply += "⚠️ " + (j.error?.message || j.error); continue; }
-        if (event === "michael.route") { addLog("路由", "思考深度：" + j.label); setState("thinking", "◌ 思考中（" + j.label + "）"); continue; }
+        if (event === "michael.route") { addLog("路由", "思考深度：" + j.label + (j.shared ? "・接續 Telegram 對話" : "")); setState("thinking", "◌ 思考中（" + j.label + "）"); continue; }
         if (event === "hermes.tool.progress") {
           const name = j.tool || j.name || j.label || "工具";
           setState("thinking", "◌ 使用工具：" + name); addLog("工具", name); continue;
@@ -177,7 +177,6 @@ async function ask(text, opts = {}) {
   addLog("對話", reply.startsWith("⚠️") ? reply : `回覆完成（${reply.length} 字）`);
   $("#caption").textContent = firstSentence(reply);
   busy = false;
-  rlog("reply-done", { len: reply.length, voice: voiceOn });
   if (voiceOn && reply && !reply.startsWith("⚠️")) { feedSpeech(reply, true); await finishSpeech(); } else setState("idle");
 }
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#input").value; $("#input").value = ""; ask(v); };
@@ -204,8 +203,6 @@ function silentWav() {
 }
 // 手機不經 Web Audio：iPhone 錄音後 AudioContext 會被中斷，經過它的聲音會被吞掉而且不報錯，所以直接用 Audio 元素播放，光球脈動改用模擬
 const USE_WEBAUDIO = !IS_MOBILE;
-// 手機語音除錯：把播放過程回報到伺服器紀錄（確認 iPhone 問題後拿掉）
-const rlog = (ev, extra = {}) => { if (IS_MOBILE) fetch("/api/clientlog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ev, t: Math.round(performance.now()), voiceOn, session: navigator.audioSession?.type, ...extra }) }).catch(() => {}); };
 function unlockAudio() {
   try {
     if (!player) { player = new Audio(); player.playsInline = true; player.preload = "auto"; }
@@ -223,8 +220,7 @@ function unlockAudio() {
       unlockAudio.done = true;
       const wav = silentWav(), bless = players.length ? players : [player];   // 每個播放器都要在點擊當下播過一次才會被放行
       Promise.all(bless.map(p => { p.src = wav; return p.play().then(() => p.pause()); }))
-        .then(() => rlog("unlock-ok", { n: bless.length }))
-        .catch(e => { unlockAudio.done = false; rlog("unlock-fail", { err: e.name + " " + e.message }); });
+        .catch(() => { unlockAudio.done = false; });
     }
   } catch (_) { /* 不支援時照舊，桌機不受影響 */ }
 }
@@ -255,9 +251,8 @@ function startLevel() {
 }
 async function ttsUrl(text) {
   const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-  if (!r.ok) { rlog("tts-fail", { status: r.status }); throw new Error("tts " + r.status); }
-  const blob = await r.blob(); rlog("tts-ok", { bytes: blob.size, type: blob.type });
-  return URL.createObjectURL(blob);
+  if (!r.ok) throw new Error("tts " + r.status);
+  return URL.createObjectURL(await r.blob());
 }
 // 手機：把下一段先載入到另一個播放器（那個播放器上一段已經播完，可以安全換內容）
 function preloadSpeech(item) {
@@ -270,12 +265,9 @@ function playUrl(url, el = player, preloaded = false) {
     if (navigator.audioSession && !(rec && rec.state === "recording")) navigator.audioSession.type = "playback";
     if (audioCtx && audioCtx.state !== "running") audioCtx.resume().catch(() => {});
     const a = el; if (!preloaded) a.src = url; curAudio = a;
-    a.onended = () => { rlog("ended", { ct: a.currentTime }); URL.revokeObjectURL(url); resolve(); };
-    a.onerror = () => { rlog("audio-error", { code: a.error && a.error.code }); reject(new Error("音訊無法播放")); };
-    a.onplaying = () => rlog("playing", { vol: a.volume, muted: a.muted });
-    a.onpause = () => rlog("pause", { ct: a.currentTime });
-    rlog("play-call", { unlocked: !!unlockAudio.done });
-    a.play().then(() => { rlog("play-ok"); startLevel(); }).catch(e => { rlog("play-fail", { err: e.name + " " + e.message }); reject(e); });
+    a.onended = () => { URL.revokeObjectURL(url); resolve(); };
+    a.onerror = () => reject(new Error("音訊無法播放"));
+    a.play().then(startLevel).catch(reject);
   });
 }
 function enqueueSpeech(raw) {
@@ -302,7 +294,6 @@ function enqueueSpeech(raw) {
 }
 // 從 reply 取出已經完整的句子（最後一個句號、問號、驚嘆號、分號或換行之前）送去念；final 時把剩下的也念完
 function feedSpeech(reply, final) {
-  if (final) rlog("speech-final", { len: reply.length });
   if (reply.startsWith("⚠️")) return;
   const rest = reply.slice(spokenUpTo);
   let cut = -1;

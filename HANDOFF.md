@@ -66,6 +66,14 @@
 - 10-19 使用者要求「下方輸入訊息也放大」：直接改正式 `mobile.html`（只動手機版）：輸入列高 `clamp(54px, 7cqh, 70px)`、字 `clamp(16px, 4.6cqw, 21px)`、送出鈕 `clamp(42px, 5.6cqh, 56px)`、底部說明字放大；為了不需捲動，功能區高度 27cqh → 26cqh、捲動區底部留白改 `7cqh + 52px`。430×932 輸入列 50 → 65px、375×812 為 57px，兩者都不需捲動。
 - 10-19 背景星星（桌機＋手機，使用者看預覽後要「多一點、閃速可以」）：新增 `web/static/stars.js`（canvas，密度 `w*h/3800`，桌機約 320 顆、手機約 100 顆，約每秒 20 張、各自正弦閃爍，約一成較亮帶柔光，減少動態效果時靜止）；桌機 `#stars` 固定在視窗最底層（z-index -1），手機放在 `.phone` 內、內容後方。已併入正式版，8443 與 8701 預覽已關。
 - **10-19 早上的排程實況（待處理）**：叫起床 07:45 才執行（應 06:59），而且送 Telegram 失敗（`httpx.ConnectError ... nodename nor servname`，Mac 剛醒網路未通；Hermes 標示會在連線恢復後補送，是否送達待使用者確認）；盤前早報 09:04 才送出（應 08:29，狀態 ok）；盤中到價檢查只跑了 18 次（09:07–13:35，正常約 54 次）。原因：`pmset -g sched` 沒有任何 Repeating power events，**使用者尚未執行 `sudo pmset repeat wakeorpoweron MTWRF 06:48:00`**，Mac 早上在睡眠。
+- 10-19 晚使用者回覆：叫起床訊息後來有收到（補送成功）、驗證成功；行事曆新增試用成功；iPhone 版面沒問題 → 已拿掉手機語音除錯（`rlog()`、`/api/clientlog`）。4（專屬聲音）、5（說話設定）晚點；6（語音重試）擱置；7 要記憶互通；8 開啟 Telegram 串流；9 問有沒有更簡單的方式；並要求「最久 30 秒內回覆」。
+- **30 秒回覆**：實測預設路徑（gpt-6-sol、未設深度）美股 37 秒、新聞 61 秒、分析台積電 70 秒、行程 18 秒；只改工作規則（少用工具、不讀 skill）沒有明顯改善，主因是思考深度與模型往返次數。使用者 10-20 選「預設淺，說『深入』才想深」：
+  - `agent.reasoning_effort: low`（`hermes config` 會警告不認得這個鍵，但 gateway 的 `run_config_loaders.py` 確實讀它）、`delegation.reasoning_effort: high`、`streaming.enabled: true`（Telegram 邊想邊顯示）；備份 `backups/config.yaml.2026-10-20-before-speed.bak`。
+  - 網頁 `route_effort`：只有「深入／詳細分析／完整分析／仔細研究／深度分析／請幫我蒐集並驗證」用 high，其餘一律 low；新聞頁「深入查證」明確送 high。
+  - AGENTS.md：30 秒上限規則（最多 3 次工具、1 次搜尋、精簡、大題先給初步重點再問要不要深入）；說「深入」時先回一句再用 `delegate_task` 交給深度思考的子代理（唯一允許 delegate 的情況）；新增 `./scripts/usq` 直接指令、新聞只抓 `headlines --limit 15`。
+  - `scripts/usq` 加 10 分鐘快取（`web/data/usq-cache/`，抓一次 14–17 秒、快取 0.01 秒）。
+  - 改後實測（預設路徑）：美股 23 秒（快取命中會更快）、新聞 9.5 秒、分析台積電 11 秒、行程 12 秒。
+- **記憶互通**：Hermes API 支援 `X-Hermes-Session-Id` 接續既有 session（history 從 state.db 載入），Telegram 每回合也會從 transcript 重新載入。網頁 `/api/chat` 收到 `shared: true`（app.js 一般對話與語音；功能按鈕的固定提示不送）時，從 state.db 唯讀查 `session_key = agent:michael:telegram:dm:<TELEGRAM_HOME_CHANNEL>` 的最新 session，帶上這個標頭、只送最後一句。實測網頁送一句後，Telegram session 訊息數 57 → 59，路由事件會標「接續 Telegram 對話」。網頁的畫面仍只顯示網頁自己的對話；Telegram App 也看不到網頁那幾句，但 Michael 兩邊都知道。
 - 10-18 晚：使用者退回第一版題目——不要問「希望 Michael 成為怎樣的人」，要用問題引出**填表者本人**的個性、思考方式、做事態度（例如「跟上司吵架會怎麼解決」），讓 Michael 複製這個人的做事模式；跟模型輸出有關的題目（表情符號、回覆長度等）不用問，模型設定使用者會另外提供。已改成 52 題新版（`docs/personality-form.md`，匯出 `docs/export/個性問卷.docx`／`.txt` 並傳給使用者，含 5 題「寫原話」）。填好的答案屬私人資料，放儲存庫外，只把歸納出的做事模式寫進 `profile/SOUL.md`。
 
 
