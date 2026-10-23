@@ -9,11 +9,9 @@ git status
 git pull --ff-only origin main
 ```
 
-完成修改後，檢查要提交的檔案，再提交與推送：
+完成修改後，先用 `git status` 查看檔名。只加入這次要提交的檔案，例如修改 README 時執行 `git add README.md`；其他檔案就改填實際檔名。再檢查、提交與推送：
 
 ```bash
-git status
-git add <實際修改的檔案>
 git diff --cached --check
 git commit -m "簡述本次修改"
 git push origin main
