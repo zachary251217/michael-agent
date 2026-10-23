@@ -1,5 +1,7 @@
 # Michael Agent
 
+> **2026-10-23 搬遷狀態：** Michael 已移至 Acer 的 WSL2，Mac 與 iPhone 已透過 Acer 的 Tailscale 網址使用網頁；Telegram 由 Acer 回覆。網頁跨裝置共用模型對話上下文，但 Telegram 與網頁的即時對話仍分開。音檔未搬。下方「目前已核實的狀態」與「建置順序」保留早期紀錄，最新驗收和剩餘工作請看 [交接紀錄](HANDOFF.md) 與 [Acer 搬遷步驟](docs/acer-migration.md)。
+
 ## 專案目標
 
 Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發與測試，之後搬到舊 Acer Windows 筆電長時間運行；Mac 和 iPhone 作為使用端。

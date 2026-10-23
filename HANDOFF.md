@@ -1,6 +1,13 @@
 # Michael Agent 交接紀錄
 
-更新日期：2026-10-18（Asia/Taipei）
+更新日期：2026-10-23（Asia/Taipei）
+
+## 2026-10-23 Acer 搬遷實況（以下舊紀錄保留為歷史，不代表目前仍在 Mac 執行）
+
+- 使用者指定音檔先不搬。專案、Hermes `michael` profile、設定、對話與憑證已還原到 Acer 的 `/home/userzachary1112/michael-agent`；Codex 訂閱在 Acer 重新登入。重開機登入後的網頁與 Telegram 已驗證；Mac 遷移憑證壓縮檔與 Acer「下載」中的兩個壓縮檔已刪除；四個既有排程在提醒面板顯示已啟用，實際到點送達尚未驗證。
+- Acer 的 Windows Tailscale Serve 入口是 `https://laptop-cg5kfebn.tail9e5f91.ts.net/`，代理 WSL 的 `127.0.0.1:8700`；Mac 已實測首頁 HTTP 200、Hermes 健康狀態正常、網頁連續對話可記住上一句。Mac 舊 Serve 已關閉。iPhone Safari 已實機讀到 Mac 網頁先前的驗證詞 `BLUEKITE73`；重開 Acer 並登入 Windows 後，iPhone 網頁與 Telegram 分別通過 `REBOOT_OK`、`TG_REBOOT_OK` 測試。使用者確認 24/7 的驗收範圍是「登入 Windows 後自動恢復」，不要求停在登入畫面時可連。
+- 網頁改用持久化的 API 專屬對話 ID（`web/data/.chat-session-id`），各裝置連同一個 Acer 網頁時共用模型上下文；各瀏覽器畫面紀錄仍分開。Telegram 與網頁的即時對話尚未共用。Hermes OpenAI 相容 API 不允許接管 Telegram 擁有的 session；原先從 `state.db` 取 Telegram session ID 再用 `X-Hermes-Session-Id` 的方法在 Acer 反覆出現 `RuntimeStoreError: permission_denied`。要同段對話須改用 gateway WebSocket；舊 Telegram 對話仍保留。
+- 使用者已確認 Acer 重開登入後的行事曆、郵件、提醒、新聞、台股面板正常。Acer `michael-web.service` 已跑文字對話；語音辨識套件 `faster_whisper` 未安裝，專屬聲音尚未搬。金融功能只監看、整理、提醒，不接下單。
 
 ## 目前任務規劃與進度（2026-10-16 起）
 

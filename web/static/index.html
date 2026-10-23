@@ -14,8 +14,10 @@
 <script>
 // 手機開啟時自動導向手機版；在手機版選過「桌機版」則不再導向
 try {
+  const forceDesktop = new URLSearchParams(location.search).get("desktop") === "1";
+  if (forceDesktop) localStorage.setItem("michael.view", "desktop");
   const pref = localStorage.getItem("michael.view");
-  if (location.protocol !== "file:" && pref !== '"desktop"' && (matchMedia("(max-width: 640px)").matches || /iPhone|Android.+Mobile/i.test(navigator.userAgent))) location.replace("/m");
+  if (location.protocol !== "file:" && !forceDesktop && pref !== "desktop" && (matchMedia("(max-width: 640px)").matches || /iPhone|Android.+Mobile/i.test(navigator.userAgent))) location.replace("/m");
 } catch (_) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -118,7 +120,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 15; pointer-even
   <!-- 頂列 -->
   <div class="brand">
     <div class="name">MICHAEL</div>
-    <div class="sub lbl"><i class="dot" id="dotHermes"></i>私人管家<a href="/m" onclick="try{localStorage.setItem('michael.view','&quot;mobile&quot;')}catch(_){}">手機版</a></div>
+    <div class="sub lbl"><i class="dot" id="dotHermes"></i>私人管家<a href="/m" onclick="try{localStorage.setItem('michael.view','mobile')}catch(_){}">手機版</a></div>
   </div>
   <div class="ticker" id="ticker"><span>行情載入中…</span></div>
   <div class="clock">

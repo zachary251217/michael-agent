@@ -1,12 +1,12 @@
 # Michael 搬到 Acer（WSL2）步驟
 
-使用者 2026-10-21 的決定：Acer 用 **WSL2（Windows 裡的 Ubuntu）**、檔案用 **Tailscale 直接傳**、對話紀錄與記憶**全部搬**。
+使用者 2026-10-21 的決定：Acer 用 **WSL2（Windows 裡的 Ubuntu）**、檔案用 **Tailscale 直接傳**、對話紀錄與記憶**全部搬**。2026-10-23 補充：**音檔先不搬**，第 7 步延後。
 
 搬完後 Michael 改由 Acer 24 小時執行；Mac 上的 Michael 停掉，Mac 和 iPhone 都改連 Acer。
 
 | 會搬過去 | 不會搬（要在 Acer 重做） |
 |---|---|
-| 專案（含全部提交紀錄）、個性 SOUL.md、設定、記憶、Telegram／網頁對話紀錄、提醒排程、技能、自選股與到價提醒、專屬聲音的錄音 | Codex 登入（重新登入）、Mac 專用的保持清醒與早上喚醒（Acer 設成永不睡眠就不需要）、手機訊息收集（只能在 Mac） |
+| 專案（含全部提交紀錄）、個性 SOUL.md、設定、記憶、Telegram／網頁對話紀錄、提醒排程、技能、自選股與到價提醒 | 音檔（使用者決定稍後再搬）、Codex 登入（已在 Acer 重新登入）、Mac 專用的保持清醒與早上喚醒、手機訊息收集（只能在 Mac） |
 
 `.env`（Telegram、Notion、API 金鑰）與 Google 授權檔會單獨打成一個「憑證包」，只用 Tailscale 傳，還原後兩台都要刪掉。
 
@@ -35,8 +35,11 @@
    [wsl2]
    memory=16GB
    vmIdleTimeout=-1
+
+   [general]
+   instanceIdleTimeout=-1
    ```
-   `memory` 讓 WSL 最多用 16 GB（Acer 共 24 GB）；`vmIdleTimeout=-1` 讓 WSL 不會因為閒置自己關掉。
+   `memory` 讓 WSL 最多用 16 GB（Acer 共 24 GB）。`instanceIdleTimeout=-1` 防止 Ubuntu 發行版閒置關閉；`vmIdleTimeout=-1` 防止其虛擬機閒置關閉。Microsoft 說明 systemd 服務本身不會讓 WSL 保持運行，設定後仍要實測。
 4. 在 PowerShell 執行 `wsl --shutdown`，再重新打開 Ubuntu。
 
 ## 3. WSL 裡安裝 Hermes 與工具（約 10 分鐘）
@@ -51,6 +54,8 @@ source ~/.bashrc
 
 ## 4. 在 Mac 打包、傳到 Acer、還原（正式切換，約 15 分鐘）
 
+> 2026-10-23 本次已使用 `michael-data-20261023-1821-no-audio.tar.gz`、`michael-secrets-20261023-1821-for-no-audio.tar.gz` 和 `restore-on-acer-no-audio.sh` 完成還原。下列舊版通用指令仍會包含聲音錄音，**本次不要重跑**。日後若要重新打包，先更新匯出腳本並重新核對排除音檔的清單。
+
 > 從這一步開始 Mac 上的 Michael 會停止；做完第 5 步前，Telegram 與網頁會暫停一下。
 
 **在 Mac（專案資料夾）**：
@@ -64,11 +69,13 @@ source ~/.bashrc
 - `michael-secrets-*.tar.gz`
 - `restore-on-acer.sh`
 
+匯出腳本最後會印出已填好 Acer 名稱的傳送指令，直接複製執行即可。它長這樣（`laptop-cg5kfebn` 是 Acer 在 Tailscale 上的名稱，`tailscale status` 中系統為 windows 的那一台）：
+
 ```bash
-/Applications/Tailscale.app/Contents/MacOS/Tailscale file cp ~/michael-transfer/michael-data-*.tar.gz ~/michael-transfer/michael-secrets-*.tar.gz ~/michael-transfer/restore-on-acer.sh <Acer名稱>:
+cd ~/michael-transfer && for f in michael-data-*.tar.gz michael-secrets-*.tar.gz restore-on-acer.sh; do /Applications/Tailscale.app/Contents/MacOS/Tailscale file cp --update-interval=0 --name="$f" - laptop-cg5kfebn: < "$f" && echo "$f 已送出"; done
 ```
 
-`<Acer名稱>` 用 `tailscale status` 查。Acer 的 Windows 會把檔案放到「下載」資料夾。
+為什麼不直接寫檔名：Mac 的 Tailscale App 在 macOS 沙盒裡執行，`file cp <檔案路徑>` 會失敗並顯示「runs in a macOS sandbox that can't read files」，所以改由標準輸入（`-`）＋ `--name` 傳送。Acer 的 Windows 會把檔案放到「下載」資料夾。
 
 **在 Acer 的 Ubuntu**（把 `你的名稱` 換成 Windows 使用者名稱）：
 
@@ -93,9 +100,9 @@ sudo loginctl enable-linger $USER
 - 台股到價提醒：每 5 分鐘檢查一次。
 - 專屬聲音：裝好第 7 步才會有。
 
-**刪掉憑證包**：Windows「下載」裡和 `~/` 的 `michael-secrets-*.tar.gz` 都刪掉；Mac 的 `~/michael-transfer/` 也整個刪掉。
+**刪掉憑證包**：Windows「下載」裡和 `~/` 的 `michael-secrets-*.tar.gz` 都刪掉；Mac 的 `~/michael-transfer/` 也整個刪掉。2026-10-23 已刪除 Acer「下載」中的資料與憑證壓縮檔，以及 Mac 遷移憑證壓縮檔；Mac 其他移交檔仍保留待整理。
 
-**讓 Acer 開機登入後自動啟動 WSL**（Windows PowerShell，一次就好）：
+**讓 Acer 開機登入後自動啟動 WSL**（Windows PowerShell，一次就好）。此排程只在登入後執行；重開機若停在 Windows 登入畫面，不能算已恢復 24/7：
 
 ```powershell
 $a = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu-24.04 --exec /bin/true"
@@ -116,7 +123,7 @@ Register-ScheduledTask -TaskName "Michael WSL" -Action $a -Trigger $t
    ```
 3. **iPhone**：主畫面舊的 Michael 刪掉。用 Safari 開新網址，再「分享 → 加入主畫面」。
 
-## 7. 專屬聲音（Acer 顯卡版）
+## 7. 專屬聲音（使用者已決定延後；以下僅供日後參考）
 
 Mac 版用的 MLX 只能在 Apple 晶片上跑，Acer 要改用官方的 PyTorch 版（`scripts/voice/qwen_server_cuda.py`，**還沒在 Acer 實測**，第一次建議請 Claude Code 在 Acer 上一起做）：
 
@@ -139,12 +146,13 @@ bash ~/michael-agent/scripts/acer/install-services-wsl.sh   # 偵測到環境就
 
 ## 8. 驗收清單
 
-- [ ] Telegram 傳「你好」有回覆；問「我剛剛在網頁說的測試代號是什麼？」記得「藍鯨七號」（確認對話紀錄有搬過來）
-- [ ] iPhone 主畫面新圖示能打開，按住大球說話、通話模式、語音回覆正常
-- [ ] 行事曆、郵件、新聞頁、台股與到價提醒面板正常
-- [ ] `hermes -p michael cron list` 有 4 個排程：叫起床、盤前早報、郵件摘要、傍晚新聞，路徑都是 `/home/...`
-- [ ] 隔天平日 07:00 叫起床、08:30 盤前早報準時收到
-- [ ] Acer 重開機、登入 Windows 後，以上都自動恢復
+- [x] Acer 網頁與 Mac 經 Tailscale 網址能文字對話；連續兩句可記住臨時驗證詞
+- [x] Telegram 在 Acer 上回覆，重開機登入後只回一則 `TG_REBOOT_OK`；網頁與 Telegram 的即時對話目前分開，跨入口同段對話待改用 gateway 連線
+- [x] iPhone Safari 開 Acer 網址，正確回想 Mac 網頁先前給的驗證詞 `BLUEKITE73`；語音功能延後
+- [x] 行事曆、郵件、提醒、新聞、台股面板在 Acer 重開登入後由使用者確認正常；到價提醒實際推送仍待驗證
+- [x] 使用者在提醒面板確認叫起床、盤前早報、郵件摘要、傍晚新聞四個排程都在且已啟用；`hermes -p michael cron list` 的路徑另待核對
+- [ ] 下次應執行的平日 07:00 叫起床、08:30 盤前早報準時收到
+- [x] Acer 重開機、登入 Windows 後，網頁與 Telegram 自動恢復（使用者實測 `REBOOT_OK` 和 `TG_REBOOT_OK`）；使用者已接受登入後恢復為 24/7 驗收範圍；排程實際送達另待驗證
 
 ## 回到 Mac（萬一 Acer 出問題）
 

@@ -136,7 +136,7 @@ async function ask(text, opts = {}) {
   messages[messages.length - 1] = { role: "user", content: text };
   let reply = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort, shared: !opts.display, call: !!opts.call }) });   // 一般對話與 Telegram 共用同一段；功能按鈕送出的固定提示不混進去
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, effort: opts.effort, shared: !opts.display, call: !!opts.call }) });   // 一般對話由網頁共用；功能按鈕送出的固定提示不混進去
     setHermes(true);
     const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "", event = "";
     while (true) {
@@ -152,7 +152,7 @@ async function ask(text, opts = {}) {
         const data = line.slice(5).trim(); if (data === "[DONE]") continue;
         let j; try { j = JSON.parse(data); } catch (_) { continue; }
         if (event === "error" || j.error) { reply += "⚠️ " + (j.error?.message || j.error); continue; }
-        if (event === "michael.route") { addLog("路由", "思考深度：" + j.label + (j.shared ? "・接續 Telegram 對話" : "")); setState("thinking", "◌ 思考中（" + j.label + "）"); continue; }
+        if (event === "michael.route") { addLog("路由", "思考深度：" + j.label + (j.shared ? "・共用網頁對話" : "")); setState("thinking", "◌ 思考中（" + j.label + "）"); continue; }
         if (event === "hermes.tool.progress") {
           const name = j.tool || j.name || j.label || "工具";
           setState("thinking", "◌ 使用工具：" + name); addLog("工具", name); continue;

@@ -24,6 +24,7 @@ import json
 import os
 import re
 import tempfile
+import uuid
 from pathlib import Path
 
 import aiohttp
@@ -34,6 +35,7 @@ STATIC = ROOT / "static"
 DATA = ROOT / "data"
 WATCHLIST = DATA / "watchlist.json"
 PROFILE_ENV = Path.home() / ".hermes" / "profiles" / "michael" / ".env"
+WEB_SESSION_FILE = DATA / ".chat-session-id"
 HERMES_URL = os.environ.get("MICHAEL_HERMES_URL", "http://127.0.0.1:8642/p/michael/v1/chat/completions")
 HOST, PORT = "127.0.0.1", int(os.environ.get("MICHAEL_WEB_PORT", "8700"))
 WEB_PROVIDER, WEB_MODEL = "openai-codex", "gpt-6-sol"
@@ -92,31 +94,13 @@ def route_effort(text):
     return "high" if any(w in t for w in DEEP_WORDS) else "low"
 
 
-# 網頁與 Telegram 共用同一段對話：一般對話接續使用者 Telegram 私訊的 Hermes session（history 由 Hermes 從 state.db 載入）
-STATE_DB = Path.home() / ".hermes" / "profiles" / "michael" / "state.db"
-
-
-def env_value(name):
-    for line in PROFILE_ENV.read_text(encoding="utf-8").splitlines():
-        if line.startswith(name + "="):
-            return line.split("=", 1)[1].strip()
-    return ""
-
-
-def shared_session_id():
-    """使用者 Telegram 私訊目前的 session id；找不到（還沒用過 Telegram）就回空字串，照舊各自一段。"""
-    import sqlite3
-    chat = env_value("TELEGRAM_HOME_CHANNEL")
-    if not chat or not STATE_DB.exists():
-        return ""
-    try:
-        db = sqlite3.connect("file:%s?mode=ro" % STATE_DB, uri=True, timeout=2)
-        row = db.execute("select id from sessions where source = 'telegram' and session_key = ? "
-                         "order by started_at desc limit 1", ("agent:michael:telegram:dm:" + chat,)).fetchone()
-        db.close()
-        return row[0] if row else ""
-    except Exception:
-        return ""
+def web_session_id():
+    """One API-owned conversation shared by browsers on this host."""
+    if not WEB_SESSION_FILE.exists():
+        DATA.mkdir(exist_ok=True)
+        WEB_SESSION_FILE.write_text("michael-web-" + uuid.uuid4().hex + "\n", encoding="utf-8")
+        os.chmod(WEB_SESSION_FILE, 0o600)
+    return WEB_SESSION_FILE.read_text(encoding="utf-8").strip()
 
 
 async def chat(request):
@@ -125,10 +109,10 @@ async def chat(request):
     last = next((m.get("content", "") for m in reversed(messages) if m.get("role") == "user"), "")
     # 網頁的固定功能（例如新聞整理）可以指定深度；一般對話依內容判斷
     effort = body.get("effort") if body.get("effort") in EFFORT_LABEL else route_effort(last if isinstance(last, str) else "")
-    # 網頁固定用 gpt-6-sol；Telegram 等其他入口用 michael profile 的預設模型（gpt-5.6-sol）
+    # 網頁固定用 gpt-6-sol；其他入口使用 michael profile 的預設模型
     headers = {"Authorization": "Bearer " + api_key()}
-    sid = shared_session_id() if body.get("shared") else ""
-    if sid:   # 接續 Telegram 那段對話：只送這一句，之前的對話由 Hermes 從 state.db 載入
+    sid = web_session_id() if body.get("shared") else ""
+    if sid:   # 網頁專屬對話：只送這一句，之前的對話由 Hermes 從 state.db 載入
         headers["X-Hermes-Session-Id"] = sid
         messages = [m for m in messages if m.get("role") == "user"][-1:]
     if body.get("call"):   # 手機通話模式：回覆會直接念出來，要口語、簡短（臨時指示，不寫進對話紀錄）

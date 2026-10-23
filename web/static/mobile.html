@@ -26,6 +26,7 @@ body { background: #000; overflow: hidden; }
 .top .nm { font: 700 17px var(--disp); letter-spacing: .3em; }
 .top .t { font: 500 15px var(--disp); letter-spacing: .06em; text-align: right; }
 .top .right { display: flex; align-items: center; gap: 10px; }
+.view-switch { margin-left: 8px; color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
 #btnVoice { width: 34px; height: 34px; }
 #btnVoice svg { width: 16px; height: 16px; }
 
@@ -138,7 +139,7 @@ table.quotes { font-size: 13px; } .quotes td { padding: 8px 3px; }
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="scroll">
     <div class="top">
-      <div><div class="nm">MICHAEL</div><div class="lbl"><i class="dot" id="dotHermes"></i>私人管家</div></div>
+      <div><div class="nm">MICHAEL</div><div class="lbl"><i class="dot" id="dotHermes"></i>私人管家 <a class="view-switch" href="/?desktop=1">桌機版</a></div></div>
       <div class="right">
         <button type="button" class="iconbtn" id="btnVoice" title="語音回覆：開">
           <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>

@@ -61,5 +61,8 @@ echo
 echo "完成："
 ls -lh "$OUT/michael-data-$STAMP.tar.gz" "$OUT/michael-secrets-$STAMP.tar.gz" | awk '{print "  " $5 "  " $9}'
 echo
-echo "傳到 Acer（Acer 要先登入同一個 Tailscale 帳號；名稱用 tailscale status 查）："
-echo "  /Applications/Tailscale.app/Contents/MacOS/Tailscale file cp \"$OUT/michael-data-$STAMP.tar.gz\" \"$OUT/michael-secrets-$STAMP.tar.gz\" \"$OUT/restore-on-acer.sh\" <Acer名稱>:"
+# Mac 的 Tailscale App 在沙盒裡讀不到檔案路徑，所以用標準輸入（-）＋ --name 傳送
+TS=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+ACER=$("$TS" status 2>/dev/null | awk '$4=="windows"{print $2; exit}')
+echo "傳到 Acer（Acer 要先登入同一個 Tailscale 帳號）：複製下面整行到終端機執行"
+echo "  for f in michael-data-$STAMP.tar.gz michael-secrets-$STAMP.tar.gz restore-on-acer.sh; do $TS file cp --update-interval=0 --name=\"\$f\" - ${ACER:-<Acer名稱>}: < \"$OUT/\$f\" && echo \"\$f 已送出\"; done"
