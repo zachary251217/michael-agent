@@ -1,6 +1,6 @@
 # Michael Agent
 
-> **2026-10-23 搬遷狀態：** Michael 已移至 Acer 的 WSL2，Mac 與 iPhone 已透過 Acer 的 Tailscale 網址使用網頁；Telegram 由 Acer 回覆。網頁跨裝置共用模型對話上下文，但 Telegram 與網頁的即時對話仍分開。音檔未搬。下方「目前已核實的狀態」與「建置順序」保留早期紀錄，最新驗收和剩餘工作請看 [交接紀錄](HANDOFF.md) 與 [Acer 搬遷步驟](docs/acer-migration.md)。
+> **2026-10-24 現況：** Michael 在 Acer 的 WSL2 運行，Mac 和 iPhone 經 Tailscale 使用同一個網頁；Telegram 由 Acer 回覆。Mac 推送、Acer 拉取與 Acer 推送權限已透過私人 GitHub 庫驗證，執行記憶與憑證仍留在 Acer。音檔先不搬。最新驗收見 [交接紀錄](HANDOFF.md) 與 [Acer 搬遷步驟](docs/acer-migration.md)。
 
 ## 專案目標
 
@@ -16,23 +16,19 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 - 可在 Mac 本機製作，不需先租雲端主機。從外網連入的介面留待相應功能開發時處理。
 - 最終由 Windows 筆電運行同一個 Michael；Mac 和 iPhone 透過安全的網頁入口連到它。Windows 主機關機或斷網時，服務也會中斷。
 
-## 目前已核實的狀態
+## 目前已核實的狀態（2026-10-24）
 
-- 專案位置：`/Users/apple/michael-agent`（2026-10-17 由 `~/Documents/ChatGPT/michael agent` 搬出，以便開機自動啟動；Codex App 需改指到新位置）。私人 GitHub 庫 `zachary251217/michael-agent` 已建立，但截至 2026-10-15 未確認有專案檔案上傳；Mac 本機 Git 沒有提交或遠端設定。Mac 與 Acer 之間尚未建立持續同步。
-- Mac 已安裝 Hermes Agent 穩定版 `v0.21.6+509.gf925b01`；這次沒有重裝。
-- 已建立獨立的 Hermes `michael` profile；既有 `ai-study` profile 未被改動。
-- 已在 `michael` profile 指向此專案資料夾，並寫入 Michael 的角色設定；`AGENTS.md` 保存其目標、階段與工作邊界。
-- `michael` profile 已透過瀏覽器授權連上 ChatGPT／Codex 訂閱，預設模型為 `gpt-6-sol`。2026-10-10 已完成一次 Hermes 文字問答測試，Michael 正確回答身分及金融任務不得下單。此測試只證明單次文字對話可用。
-- 已在 Mac 啟動 Michael 專用的本機 Hermes 網頁，並從網頁發送訊息、收到文字回覆。此網頁目前只在 Mac 本機可開啟，尚未設定帳號登入、開機自啟或手機遠端連線。
-- Gateway 尚未啟動；提醒與跨入口記憶都**尚未驗證可用**。
-- 舊 Acer 筆電由使用者回報為 Windows 11 家用版 26H2、64 位元作業系統、Intel Core i5-11400H、24 GB 記憶體、約 397 GB 可用空間，接電時可設定不自動休眠。這些規格尚未在 Acer 上由本專案實測安裝與運行。
-- Mac 上目前只有三筆 Hermes 測試對話，尚未建立日常記憶或提醒。Windows 搬遷採用重新建立 `michael` profile、複製此專案規則、重新授權 Codex 的方式；避免直接搬入 Mac 路徑、快取及舊登入憑證。
+- 執行主機：Acer Windows 11 的 WSL2 Ubuntu，專案在 `/home/userzachary1112/michael-agent`。Windows 登入後自動恢復；重開機後的網頁與 Telegram 均由使用者實測。Mac 開發副本在 `/Users/apple/michael-agent`。
+- 網頁入口：Mac 和 iPhone 經 Acer 的 Tailscale HTTPS 網址使用；網頁跨裝置共用模型對話上下文，Telegram 與網頁的即時對話仍分開。行事曆、郵件、提醒、新聞、台股面板由使用者確認正常。
+- 程式碼：Mac 與 Acer 的 Git 都追蹤私人庫 `zachary251217/michael-agent` 的 `main`；Mac 推送、Acer 拉取與無變更推送均已實測。每次編輯後需手動提交及推送，另一台再拉取；操作見 [程式碼同步](docs/code-sync.md)。Hermes 記憶、對話、憑證與音檔不透過 Git 同步。
+- 提醒：四個既有排程顯示啟用；一次性測試提醒已在 Telegram 收到；郵件摘要與傍晚新聞在 10/23 的定點執行紀錄為 `ok`。叫起床最近一筆正式紀錄仍是 10/23 補跑後逾時失敗；盤前早報手動執行的送達狀態待確認。平日 07:00 與 08:30 是否準時送達仍待下次到點驗證。
+- 金融功能只蒐集、整理、監看與提醒，不接下單或轉帳。音檔與專屬聲音延後。
 
-## 在 Acer 取得專案材料
+## Mac／Acer 程式碼同步
 
-先將這個 Mac 專案資料夾傳到 Acer，然後在 Codex 新增本機專案並選取該資料夾。可用本機 `michael-agent-transfer.zip` 作一次性搬移；若改用私人 GitHub 庫 `zachary251217/michael-agent`，須先確認檔案已安全上傳。目前 Mac 本機 Git 沒有遠端設定，不能假定兩台電腦已同步。Hermes 安裝、工作目錄和 Codex 模型登入仍需在 Windows 上另外完成。
+兩台已接入同一個私人 GitHub 庫，但不會自動即時鏡像。編輯前先拉取，編輯後再提交與推送；完整指令和衝突處理邊界見 [程式碼同步](docs/code-sync.md)。Michael 本身只在 Acer 執行，Mac 和 iPhone 是使用端。
 
-## 建置順序與驗收
+## 建置順序與驗收（早期規劃；實際進度以上文為準）
 
 1. **模型與文字對話**：選定 Hermes 模型接法並完成授權；驗證 Michael 能回答文字問題，記錄實際用量。
 2. **個人設定與資料**：定義簡短偏好、任務與提醒資料；驗證新增、修改、刪除後讀取一致。Hermes 各入口的對話 session 不等於即時共用的任務資料庫。
@@ -42,7 +38,7 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 6. **擴充能力**：依使用者提供的軟體清單，逐項接入行事曆、文件等工具；金融資料來源須標示來源與時間，維持唯讀。
 7. **ChatGPT 與視覺／語音入口**：另行連接共用任務資料並測試；即時語音和複製聲音保持暫緩狀態。
 
-## 下一步需要決定
+## 早期待決事項（歷史紀錄）
 
 - Windows 上的安裝、登入及重啟測試仍待實機執行；需要先確認如何在 Acer 筆電上操作這個專案。
 - 第一批允許 Michael 使用的軟體與每項權限；目前不預設任何帳號存取權。

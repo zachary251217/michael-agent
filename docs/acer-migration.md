@@ -150,7 +150,10 @@ bash ~/michael-agent/scripts/acer/install-services-wsl.sh   # 偵測到環境就
 - [x] Telegram 在 Acer 上回覆，重開機登入後只回一則 `TG_REBOOT_OK`；網頁與 Telegram 的即時對話目前分開，跨入口同段對話待改用 gateway 連線
 - [x] iPhone Safari 開 Acer 網址，正確回想 Mac 網頁先前給的驗證詞 `BLUEKITE73`；語音功能延後
 - [x] 行事曆、郵件、提醒、新聞、台股面板在 Acer 重開登入後由使用者確認正常；到價提醒實際推送仍待驗證
-- [x] 使用者在提醒面板確認叫起床、盤前早報、郵件摘要、傍晚新聞四個排程都在且已啟用；`hermes -p michael cron list` 的路徑另待核對
+- [x] 使用者在提醒面板確認叫起床、盤前早報、郵件摘要、傍晚新聞四個排程都在且已啟用；`hermes -p michael cron list` 已核對四個工作目錄為 Acer 專案
+- [x] Acer Ubuntu 時區為台灣時間；一次性 Telegram 測試提醒已送達。10/23 郵件摘要與傍晚新聞的定點執行紀錄為 `ok`
+- [x] Mac／Acer 程式碼接到同一個私人 GitHub `main`；Mac 推送、Acer 快轉拉取及無變更推送已實測，Acer 舊 `master` 保留切換前修改。執行資料不經 Git 同步，見 `docs/code-sync.md`
+- [ ] 叫起床最近一筆正式執行仍是 10/23 逾時失敗；昨晚手動測試沒有進入執行紀錄，須重新驗證。盤前早報 10/23 23:16 手動執行顯示完成生成但送達狀態待確認；兩項延遲補跑警告仍在
 - [ ] 下次應執行的平日 07:00 叫起床、08:30 盤前早報準時收到
 - [x] Acer 重開機、登入 Windows 後，網頁與 Telegram 自動恢復（使用者實測 `REBOOT_OK` 和 `TG_REBOOT_OK`）；使用者已接受登入後恢復為 24/7 驗收範圍；排程實際送達另待驗證
 
