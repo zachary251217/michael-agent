@@ -21,7 +21,7 @@ Michael Agent 是以 Hermes Agent 為核心的個人助理。先在 Mac 開發�
 - 執行主機：Acer Windows 11 的 WSL2 Ubuntu，專案在 `/home/userzachary1112/michael-agent`。Windows 登入後自動恢復；重開機後的網頁與 Telegram 均由使用者實測。Mac 開發副本在 `/Users/apple/michael-agent`。
 - 網頁入口：Mac 和 iPhone 經 Acer 的 Tailscale HTTPS 網址使用；網頁跨裝置共用模型對話上下文，Telegram 與網頁的即時對話仍分開。行事曆、郵件、提醒、新聞、台股面板由使用者確認正常。
 - 程式碼：Mac 與 Acer 的 Git 都追蹤私人庫 `zachary251217/michael-agent` 的 `main`；Mac 推送、Acer 拉取與無變更推送均已實測。每次編輯後需手動提交及推送，另一台再拉取；操作見 [程式碼同步](docs/code-sync.md)。Hermes 記憶、對話、憑證與音檔不透過 Git 同步。
-- 提醒：四個既有排程顯示啟用；一次性測試提醒已在 Telegram 收到；郵件摘要與傍晚新聞在 10/23 的定點執行紀錄為 `ok`。叫起床最近一筆正式紀錄仍是 10/23 補跑後逾時失敗；盤前早報手動執行的送達狀態待確認。平日 07:00 與 08:30 是否準時送達仍待下次到點驗證。
+- 提醒：一次性測試提醒已在 Telegram 收到；郵件摘要與傍晚新聞在 10/23 的定點執行紀錄為 `ok`。10/24 手動執行原叫起床任務與原盤前早報任務，Hermes 均記為 `ok`，使用者確認兩則 Telegram 收到；週六的早報只驗證休市分支。平日 07:00／08:30 準時送達及交易日完整早報仍待驗證。
 - 金融功能只蒐集、整理、監看與提醒，不接下單或轉帳。音檔與專屬聲音延後。
 
 ## Mac／Acer 程式碼同步
