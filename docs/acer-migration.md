@@ -4,6 +4,8 @@
 
 搬完後 Michael 改由 Acer 24 小時執行；Mac 上的 Michael 停掉，Mac 和 iPhone 都改連 Acer。
 
+2026-10-24 收尾：Mac 的 `michael` Hermes profile 已用 `hermes -p michael gateway stop` 停駐，五個 `local.michael.*` LaunchAgent 已停用並卸載；共享的 `ai.hermes.gateway` 保留給其他 profile。Acer 健康端點經 Mac Tailscale 查詢正常。不要只用 `launchctl bootout` 當作永久停用：原服務設有登入自啟。若日後回切 Mac，先停 Acer 的 Michael，再解除 Mac profile 停駐和逐項恢復服務，避免兩台同時輪詢同一 Telegram bot 或重複跑排程。
+
 | 會搬過去 | 不會搬（要在 Acer 重做） |
 |---|---|
 | 專案（含全部提交紀錄）、個性 SOUL.md、設定、記憶、Telegram／網頁對話紀錄、提醒排程、技能、自選股與到價提醒 | 音檔（使用者決定稍後再搬）、Codex 登入（已在 Acer 重新登入）、Mac 專用的保持清醒與早上喚醒、手機訊息收集（只能在 Mac） |
