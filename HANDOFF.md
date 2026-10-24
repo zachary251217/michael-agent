@@ -9,6 +9,7 @@
 - 網頁改用持久化的 API 專屬對話 ID（`web/data/.chat-session-id`），各裝置連同一個 Acer 網頁時共用模型上下文；各瀏覽器畫面紀錄仍分開。Telegram 與網頁的即時對話尚未共用。Hermes OpenAI 相容 API 不允許接管 Telegram 擁有的 session；原先從 `state.db` 取 Telegram session ID 再用 `X-Hermes-Session-Id` 的方法在 Acer 反覆出現 `RuntimeStoreError: permission_denied`。要同段對話須改用 gateway WebSocket；舊 Telegram 對話仍保留。
 - 使用者已確認 Acer 重開登入後的行事曆、郵件、提醒、新聞、台股面板正常。Acer `michael-web.service` 已跑文字對話；語音辨識套件 `faster_whisper` 未安裝，專屬聲音尚未搬。金融功能只監看、整理、提醒，不接下單。
 - 2026-10-23 晚上，Mac 與 Acer 已接入同一個私人 GitHub `zachary251217/michael-agent` 的 `main`。Mac 推送、Acer 快轉拉取與無變更推送均實測成功，兩邊曾核對到同一個提交 `f3aaa29`；Acer 切換前的修改保留在本機舊 `master` 分支。此流程只同步程式碼與文件，不同步 `~/.hermes/`、`web/data/`、憑證或音檔；編輯方法見 `docs/code-sync.md`。
+- 2026-10-24 已核對 Mac Codex 的「michael agent」本機專案主要資料夾改為 `/Users/apple/michael-agent`，專案清單辨識為 Git 倉庫；使用者確認 Acer Codex 能打開 `/home/userzachary1112/michael-agent` 並看到專案檔案。兩台 Codex 各編輯自己的 Git 副本，提交／拉取流程見 `docs/code-sync.md`。
 - Acer Ubuntu 的 `date` 顯示台灣時間，Cron 紀錄也使用 `+08:00`。一次性測試提醒由使用者確認 Telegram 收到；郵件摘要與傍晚新聞在 10/23 的定點執行紀錄為 `ok`。10/24 10:51 使用單次診斷腳本執行原叫起床任務（執行 `3ff116b8`），10:53 執行原盤前早報任務（執行 `d81139a2`），兩次 CLI 結束碼為 0，Acer 網頁的排程狀態均為 `ok`，使用者確認 Telegram 分別收到完整叫起床訊息與休市訊息。10/23 盤前早報曾有一筆 `delivery_queued` 舊紀錄，另一次直接觸發因執行權歸屬失效而丟棄；10/24 的新成功紀錄已取代最後狀態。10/23 兩項補跑延遲警告仍須等下次準時執行清除。平日早上定點送達及交易日完整早報尚待驗收。
 
 ## 目前任務規劃與進度（2026-10-16 起）
